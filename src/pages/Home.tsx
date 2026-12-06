@@ -58,21 +58,21 @@ export default function Home() {
         <div className="hero-mist" aria-hidden />
         <div className="hero-copy container">
           <div className="hero-copy-inner">
-            <img src="/assets/brand/logo.webp" alt="Logo Mộc Giai Kỳ" className="hero-logo" width={160} height={81} />
+            <img src="/assets/brand/logo.webp" alt="Logo Mộc Giai Kỳ" className="hero-logo" width={185} height={94} />
             <h1 className="display hero-title">
               <span className="hero-line">Dệt gấm trên mộc</span>
               <span className="hero-line hero-em">Lộc cộc chất riêng</span>
             </h1>
             <p className="hero-lead">{BRAND.intro}</p>
             <div className="hero-ctas">
-              <button className="btn btn-pearl" onClick={explore}><Mascot who="loc" height={30} alt="" /> Khám phá cùng Lộc</button>
-              <button className="btn" onClick={create}><Mascot who="coc" height={30} alt="" /> Sáng tạo cùng Cộc</button>
+              <button className="btn btn-pearl btn-lg" onClick={explore}><Mascot who="loc" height={34} alt="" /> Khám phá cùng Lộc</button>
+              <button className="btn btn-lg" onClick={create}><Mascot who="coc" height={34} alt="" /> Sáng tạo cùng Cộc</button>
             </div>
           </div>
         </div>
         <div className="hero-mascots" aria-hidden>
-          <button className="hm hm-loc" tabIndex={-1} onClick={() => sfx.clack()}><Mascot who="loc" height={190} alt="" /></button>
-          <button className="hm hm-coc" tabIndex={-1} onClick={() => sfx.clack(3)}><Mascot who="coc" height={182} alt="" /></button>
+          <button className="hm hm-loc" tabIndex={-1} onClick={() => sfx.clack()}><Mascot who="loc" height={215} alt="" /></button>
+          <button className="hm hm-coc" tabIndex={-1} onClick={() => sfx.clack(3)}><Mascot who="coc" height={205} alt="" /></button>
         </div>
       </section>
 
