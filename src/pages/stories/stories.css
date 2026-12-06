@@ -193,7 +193,8 @@
 
 /* Phóng sự */
 .ix-video { padding: 2cqw; }
-.doc-frame, .doc-video { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: var(--navy); display: block; }
+.doc-frame, .doc-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; display: block; }
+.doc-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .doc-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.85); }
 .doc-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 33, 64, .25), rgba(11, 33, 64, .75)); }
 .doc-title { position: absolute; left: 3cqw; top: 3cqw; color: #fff; font-family: var(--font-head); font-size: 1.05em; }

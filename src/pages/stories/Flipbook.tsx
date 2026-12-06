@@ -151,8 +151,8 @@ export function Flipbook() {
   const storyN = visible.map(storyOfPage).find((n) => n) ?? null;
   const story = storyN ? STORIES[storyN - 1] : null;
   const mascotLine = page === 0 ? BOOK.intro
-    : page === BACK_PAGE ? 'Lật lại mục lục để đọc thêm chuyện khác, hoặc ghé Mộc Studio sáng tạo cùng Cộc nha!'
-    : page <= 2 ? 'Chọn một câu chuyện, Cộc lật tới liền!'
+    : page === BACK_PAGE ? 'Lật lại mục lục để đọc thêm chuyện khác, hoặc cùng Lộc khám phá Hành Trình Mộc nha!'
+    : page <= 2 ? 'Chọn một câu chuyện, Lộc lật tới liền!'
     : story?.mascotLine ?? '';
 
   const label = page === 0 ? 'Bìa sách' : page === BACK_PAGE ? 'Bìa sau'
@@ -175,7 +175,7 @@ export function Flipbook() {
       <div className="fb-stage">
         <aside className="fb-coc" aria-live="polite">
           <p className="cloud-bubble fb-coc-bubble" key={mascotLine}>{mascotLine}</p>
-          <img src="/assets/mascot/coc.webp" alt="Mascot Cộc đứng cạnh cuốn sách" draggable={false} />
+          <img src="/assets/mascot/loc.webp" alt="Mascot Lộc đứng cạnh cuốn sách" draggable={false} />
         </aside>
         <div className="fb-host-wrap">
           <div className="fb-host" ref={hostRef} aria-label="Cuốn sách Lộc Cộc Kể Chuyện — kéo góc trang, vuốt hoặc dùng phím mũi tên để lật" role="region" />

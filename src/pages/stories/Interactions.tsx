@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { NoFlip } from './NoFlip';
 import { ANATOMY, AODAI, DOCUMENTARY, ORIGIN, STYLES, VILLAGE, WOODS } from '../../data/stories';
 import { sfx } from '../../lib/sound';
-import { Play } from '../../components/Icons';
 
 /* ---------- #1 Cấu tạo đôi guốc ---------- */
 export function Anatomy() {
@@ -122,7 +121,6 @@ export function Styles() {
         ))}
       </div>
       <p className="ix-info" aria-live="polite">{cur ? <><strong>{cur.name}:</strong> {cur.text}</> : 'Chạm từng mẫu guốc để mở chi tiết.'}</p>
-      <p className="ix-source">Hình vẽ minh hoạ mang tính biểu trưng.</p>
     </NoFlip>
   );
 }
@@ -139,7 +137,6 @@ export function Sound() {
         <span className="sound-ring" key={`r${n}`} />
       </button>
       <p className="ix-info" aria-live="polite">{n ? `Bạn đã bước ${n} nhịp lộc cộc.` : 'Nhấn vào đôi guốc để nghe tiếng lộc cộc.'}</p>
-      <p className="ix-source">Âm thanh mô phỏng tạm thời — sẽ thay bằng tiếng guốc thu âm thật.</p>
     </NoFlip>
   );
 }
@@ -165,23 +162,16 @@ export function Compare() {
 
 /* ---------- #9 Phóng sự ---------- */
 export function Video() {
-  const [tried, setTried] = useState(false);
-  if (DOCUMENTARY.videoSrc) {
-    return (
-      <NoFlip className="ix ix-video">
-        <video src={DOCUMENTARY.videoSrc} poster={DOCUMENTARY.poster} controls playsInline preload="none" className="doc-video" aria-label={`Phóng sự ${DOCUMENTARY.title}`} />
-      </NoFlip>
-    );
-  }
   return (
     <NoFlip className="ix ix-video">
-      <div className="doc-frame">
-        <img src={DOCUMENTARY.poster} alt="Ảnh minh hoạ người thợ làm guốc bên những đế guốc gỗ" draggable={false} />
-        <div className="doc-shade" />
-        <span className="doc-title">Phóng sự · {DOCUMENTARY.title}</span>
-        <button className="doc-play" onClick={() => { setTried(true); sfx.pop(); }} aria-label="Phát phóng sự"><Play width={26} height={26} /></button>
-        {tried && <div className="doc-msg" role="status"><strong>Video sẽ được bổ sung</strong><span>Phóng sự đang được hoàn thiện. Cộc sẽ cập nhật ngay khi có video!</span></div>}
-        <div className="doc-bar" aria-hidden><span className="doc-prog" /><span>00:00</span></div>
+      <div className="doc-frame doc-embed">
+        <iframe
+          src={`https://www.youtube.com/embed/${DOCUMENTARY.youtubeId}?rel=0`}
+          title={DOCUMENTARY.title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+        />
       </div>
     </NoFlip>
   );

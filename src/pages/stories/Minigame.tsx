@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { NoFlip } from './NoFlip';
 import { PROCESS_STEPS } from '../../data/stories';
-import { useApp } from '../../state/store';
+import { useApp, useFx } from '../../state/store';
 import { sfx } from '../../lib/sound';
 import { shuffle } from '../../lib/format';
 import { Down, Up, Check, Reset } from '../../components/Icons';
@@ -82,8 +82,10 @@ export function Minigame({ onExit }: { onExit?: () => void }) {
       setWon(true);
       sfx.success();
       const app = useApp.getState();
+      const had = !!app.stamps['nghe-nhan'];
       app.addBadge('Nghệ nhân nhí');
       app.award('nghe-nhan');
+      if (had) useFx.getState().pushComplete('stories', 'nghe-nhan');
     } else sfx.error();
   };
   const replay = () => { setOrder(freshOrder()); setResult(null); setSelected(null); setWon(false); sfx.clack(1); };
@@ -130,7 +132,7 @@ export function Minigame({ onExit }: { onExit?: () => void }) {
       <div className="mg-foot" aria-live="polite">
         {won ? (
           <div className="mg-win">
-            <img src="/assets/mascot/coc.webp" alt="" />
+            <img src="/assets/mascot/loc.webp" alt="" />
             <p><strong>Chuẩn nghệ nhân luôn!</strong> Bạn nhận huy hiệu “Nghệ nhân nhí” và dấu “Thử tài nghệ nhân” trong Hộ Chiếu Dấu Mộc.</p>
           </div>
         ) : result ? (

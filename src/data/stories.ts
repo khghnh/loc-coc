@@ -13,15 +13,15 @@ export interface Story {
   imageAlt: string;
   body: string;
   interaction: StoryInteraction;
-  /** Lời Cộc đứng ngoài cuốn sách giới thiệu câu chuyện */
+  /** Lời Lộc đứng ngoài cuốn sách giới thiệu câu chuyện */
   mascotLine: string;
 }
 
 export const BOOK = {
   title: 'LỘC CỘC KỂ CHUYỆN',
   subtitle: 'Mỗi bước chân – Một câu chuyện',
-  intro: 'Có những câu chuyện bắt đầu từ tiếng lộc cộc. Hãy cùng Cộc mở từng trang sách nha!',
-  cta: 'Mở sách cùng Cộc',
+  intro: 'Có những câu chuyện bắt đầu từ tiếng lộc cộc. Hãy cùng Lộc mở từng trang sách nha!',
+  cta: 'Mở sách cùng Lộc',
 };
 
 /** Trang 0 = bìa, 1–2 = mục lục, câu chuyện n chiếm trang 2n+1 (trái) và 2n+2 (phải), trang 23 = bìa sau */
@@ -36,7 +36,7 @@ export const STORIES: Story[] = [
     n: 1, title: 'Guốc mộc là gì?', series: '#1', image: '/assets/stories/lcck-01.webp',
     imageAlt: 'Poster Lộc Cộc Kể Chuyện #1: Guốc mộc là gì? – đôi guốc hồng quai gấm giữa núi non và dải lụa',
     body: 'Guốc mộc là kiểu dép truyền thống có phần đế làm từ gỗ tự nhiên, kết hợp quai ngang hoặc quai chéo để giữ chân. Thiết kế tối giản, thoáng chân, mộc mạc mà rất duyên. Dễ nhận ra nhất là phom dáng gọn gàng, đế gỗ chắc chắn tạo dáng đi uyển chuyển và tiếng “lộc cộc” mỗi khi bước xuống nền gạch.',
-    interaction: 'anatomy', mascotLine: 'Chạm vào từng phần của đôi guốc để Cộc giải thích nha!',
+    interaction: 'anatomy', mascotLine: 'Chạm vào từng phần của đôi guốc để Lộc giải thích nha!',
   },
   {
     n: 2, title: 'Nguồn gốc guốc mộc Việt Nam', series: '#2', image: '/assets/stories/lcck-02.webp',
@@ -81,10 +81,10 @@ export const STORIES: Story[] = [
     interaction: 'compare', mascotLine: 'Kéo thanh trượt để thấy guốc xưa “gặp” gu thời nay!',
   },
   {
-    n: 9, title: 'Phóng sự Dấu Mộc Thời Gian', series: '#10', image: '/assets/stories/lcck-10.webp',
+    n: 9, title: 'Phóng sự Guốc Mộc Bình Dương', series: '#10', image: '/assets/stories/lcck-10.webp',
     imageAlt: 'Poster Lộc Cộc Kể Chuyện #10: Điều gì đã khơi nguồn cho hành trình của Mộc Giai Kỳ – nghệ nhân và mascot',
-    body: 'Vì sao Mộc Giai Kỳ chọn guốc mộc Bình Dương để bắt đầu câu chuyện? Xuất phát từ mong muốn thay đổi góc nhìn của người trẻ, Mộc Giai Kỳ kể lại nghề thủ công truyền thống theo cách gần gũi và mới mẻ. Phóng sự “Dấu Mộc Thời Gian” sẽ lưu lại câu chuyện ấy bằng hình ảnh.',
-    interaction: 'video', mascotLine: 'Phóng sự đang được hoàn thiện — Cộc sẽ báo bạn khi có video nha!',
+    body: 'Vì sao Mộc Giai Kỳ chọn guốc mộc Bình Dương để bắt đầu câu chuyện? Xuất phát từ mong muốn thay đổi góc nhìn của người trẻ, Mộc Giai Kỳ kể lại nghề thủ công truyền thống theo cách gần gũi và mới mẻ qua phóng sự thực tế ngay tại xóm guốc.',
+    interaction: 'video', mascotLine: 'Bấm phát để cùng Lộc xem phóng sự Guốc Mộc Bình Dương nha!',
   },
   {
     n: 10, title: 'Quy trình chế tác guốc mộc', series: '#9', image: '/assets/stories/lcck-09.webp',
@@ -146,5 +146,9 @@ export const PROCESS_STEPS = [
   { id: 'dong-guoc', label: 'Đóng guốc', hint: 'Đóng đinh cố định quai vào hai bên hông đế.' },
 ];
 
-/** Phóng sự — điền đường dẫn video khi có file (vd. /assets/video/dau-moc-thoi-gian.mp4) */
-export const DOCUMENTARY = { title: 'Dấu Mộc Thời Gian', videoSrc: '' as string, poster: '/assets/craft/artisan.webp' };
+/** Phóng sự Guốc Mộc Bình Dương (nhúng YouTube iframe) */
+export const DOCUMENTARY = {
+  title: 'Phóng sự Guốc Mộc Bình Dương',
+  youtubeId: '7Rl0JQdm69g',
+  poster: '/assets/timeline-pic/phong-su-thumb.webp',
+};
