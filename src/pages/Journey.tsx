@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TIMELINE, type Milestone } from '../data/timeline';
-import { useApp } from '../state/store';
+import { useApp, useFx } from '../state/store';
 import { usePageMeta } from '../lib/seo';
 import { Modal } from '../components/Modal';
 import { Img, AssetPlaceholder } from '../components/Img';
@@ -16,7 +16,7 @@ const GAP = 60;
 const YEAR_HEAD = 360;
 
 export default function Journey() {
-  usePageMeta('Hành Trình Mộc 2027–2029', 'Dòng thời gian tương tác ba năm chiến dịch mô phỏng của Mộc Giai Kỳ: Gót sen chạm phố, Sáng tạo không giới hạn, Bước vào đời sống.');
+  usePageMeta('Hành Trình Mộc 2027–2029', 'Dòng thời gian tương tác ba năm chiến dịch của Mộc Giai Kỳ: Hòa nhịp phố thị, Vững bước chân mộc, Lộc cộc chất riêng.');
   const yearStamps = useApp((s) => s.yearStamps);
   const awardYear = useApp((s) => s.awardYear);
   const go = useSilkNavigate();
@@ -80,9 +80,8 @@ export default function Journey() {
       <section className="page-hero journey-hero">
         <div className="container">
           <span className="eyebrow">Hành Trình Mộc · 2027 – 2029</span>
-          <h1 className="h-xl">Ba năm, một tiếng lộc cộc chưa bao giờ ngừng</h1>
+          <h1 className="h-xl">Ba năm, một tiếng lộc cộc<br />chưa bao giờ ngừng</h1>
           <p className="lead">Kéo ngang dải lụa để đi qua từng cột mốc của chiến dịch. Mở ít nhất một cột mốc trong mỗi năm để nhận dấu kỷ niệm — đủ ba dấu, bạn mở khoá “Khám phá ba năm”.</p>
-          <p className="sim-note">Toàn bộ hoạt động 2027–2029 là kế hoạch truyền thông mô phỏng của đồ án.</p>
         </div>
         <Mascot who="loc" className="page-hero-mascot" alt="Mascot Lộc dẫn đường hành trình" />
       </section>
@@ -157,7 +156,8 @@ export default function Journey() {
           ))}
         </div>
         <div className="container" style={{ textAlign: 'center', marginTop: 40, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn-teal" onClick={() => go(ROUTES.exhibition)}>Ghé triển lãm Mộc Giao Thời</button>
+          <button className="btn btn-teal" onClick={() => { sfx.pop(); useFx.getState().pushComplete('journey', yearStamps.length >= 3 ? 'ba-nam' : undefined); }}>Hoàn thành Hành Trình Mộc</button>
+          <button className="btn btn-ghost" onClick={() => go(ROUTES.exhibition)}>Ghé triển lãm Mộc Giao Thời</button>
           <button className="btn btn-ghost" onClick={() => go(ROUTES.passport)}>Xem Hộ Chiếu Dấu Mộc</button>
         </div>
       </section>
@@ -182,11 +182,10 @@ export default function Journey() {
               )}
             </div>
             <div className="ms-info">
-              <span className="eyebrow">{open.year} · {open.m.phase} · Kế hoạch mô phỏng</span>
+              <span className="eyebrow">{open.year} · {open.m.phase}</span>
               <h2 className="h-l">{open.m.title}</h2>
               <p className="ms-time">{open.m.time}</p>
               <p>{open.m.desc}</p>
-              {open.m.missing && open.m.gallery.length > 0 && <p className="sim-note">Còn thiếu tư liệu: {open.m.missing} — sẽ bổ sung sau.</p>}
               <div className="ms-stamp">
                 <span className={`ystamp on`} style={{ ['--c' as string]: TIMELINE.find((y) => y.year === open.year)?.color }}>{open.year}</span>
                 <span>Đã nhận dấu kỷ niệm năm {open.year}</span>
