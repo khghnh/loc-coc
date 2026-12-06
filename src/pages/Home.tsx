@@ -22,24 +22,22 @@ export default function Home() {
   const hero = useRef<HTMLElement>(null);
   useReveal();
 
-  // Parallax nhiều lớp theo chuột + cuộn (tắt khi giảm chuyển động)
+  // Parallax nhẹ theo chuột cho đôi guốc nổi (giữ khoá khít nền, tắt khi giảm chuyển động)
   useEffect(() => {
     const el = hero.current; if (!el) return;
     if (document.documentElement.classList.contains('reduce-motion')) return;
-    let raf = 0; let mx = 0; let my = 0; let sy = 0;
+    let raf = 0; let mx = 0; let my = 0;
     const apply = () => {
       raf = 0;
       el.querySelectorAll<HTMLElement>('[data-depth]').forEach((l) => {
         const d = Number(l.dataset.depth);
-        l.style.transform = `translate3d(${mx * d * 26}px, ${my * d * 18 + sy * d * 0.3}px, 0)`;
+        l.style.transform = `translate3d(${mx * d * 10}px, ${my * d * 8}px, 0)`;
       });
     };
     const req = () => { if (!raf) raf = requestAnimationFrame(apply); };
     const onMove = (e: PointerEvent) => { mx = e.clientX / window.innerWidth - 0.5; my = e.clientY / window.innerHeight - 0.5; req(); };
-    const onScroll = () => { sy = Math.min(window.scrollY, 900); req(); };
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+    return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
   }, []);
 
   const explore = () => guided(ROUTES.stories, 'loc', LINES.exploreCulture.text, 'Mở sách cùng Lộc');
@@ -49,35 +47,33 @@ export default function Home() {
     <div className="home">
       {/* ========== HERO ========== */}
       <section className="hero" ref={hero} aria-label="Mộc Giai Kỳ – Key Visual">
-        <div className="hero-bg" data-depth="-0.25"><img src="/assets/kv/hero-key-visual.webp" alt="" /></div>
+        <div className="hero-bg-wrap">
+          <div className="hero-kv-stage">
+            <img className="hero-kv-img" src="/assets/kv/hero-kv-v3.webp" alt="" />
+            <div className="hero-shoes-lock" data-depth="0.5">
+              <img src="/assets/kv/hero-shoes-update.webp" alt="Đôi guốc mộc quai gấm Mộc Giai Kỳ" />
+            </div>
+          </div>
+        </div>
         <div className="hero-mist" aria-hidden />
-        <img className="hero-silk s1" data-depth="0.6" src="/assets/kv/silk-2.webp" alt="" aria-hidden />
-        <img className="hero-silk s2" data-depth="0.9" src="/assets/kv/silk-3.webp" alt="" aria-hidden />
-        <div className="hero-ribbon" aria-hidden>
-          <svg viewBox="0 0 1600 300" preserveAspectRatio="none"><defs><linearGradient id="hr" x1="0" x2="1"><stop offset="0" stopColor="#3FD1CD" stopOpacity="0" /><stop offset=".3" stopColor="#3FD1CD" /><stop offset=".6" stopColor="#B7FDD5" /><stop offset="1" stopColor="#E95DA2" stopOpacity=".2" /></linearGradient></defs>
-            <path d="M0 220 C300 120 520 300 820 190 C1120 80 1300 240 1600 140" stroke="url(#hr)" strokeWidth="38" fill="none" strokeLinecap="round" />
-          </svg>
-        </div>
-        <div className="hero-shoes" data-depth="0.85">
-          <img src="/assets/kv/hero-shoes-update.webp" alt="Đôi guốc mộc quai gấm Mộc Giai Kỳ" />
-        </div>
         <div className="hero-copy container">
-          <img src="/assets/brand/logo.webp" alt="Logo Mộc Giai Kỳ" className="hero-logo" width={220} height={111} />
-          <h1 className="display hero-title">
-            <span className="hero-line">Dệt gấm trên mộc</span>
-            <span className="hero-line hero-em">Lộc cộc chất riêng</span>
-          </h1>
-          <p className="hero-lead">{BRAND.intro}</p>
-          <div className="hero-ctas">
-            <button className="btn btn-lg btn-pearl" onClick={explore}><Mascot who="loc" height={34} alt="" /> Khám phá cùng Lộc</button>
-            <button className="btn btn-lg" onClick={create}><Mascot who="coc" height={34} alt="" /> Sáng tạo cùng Cộc</button>
+          <div className="hero-copy-inner">
+            <img src="/assets/brand/logo.webp" alt="Logo Mộc Giai Kỳ" className="hero-logo" width={160} height={81} />
+            <h1 className="display hero-title">
+              <span className="hero-line">Dệt gấm trên mộc</span>
+              <span className="hero-line hero-em">Lộc cộc chất riêng</span>
+            </h1>
+            <p className="hero-lead">{BRAND.intro}</p>
+            <div className="hero-ctas">
+              <button className="btn btn-pearl" onClick={explore}><Mascot who="loc" height={30} alt="" /> Khám phá cùng Lộc</button>
+              <button className="btn" onClick={create}><Mascot who="coc" height={30} alt="" /> Sáng tạo cùng Cộc</button>
+            </div>
           </div>
         </div>
         <div className="hero-mascots" aria-hidden>
-          <button className="hm hm-loc" tabIndex={-1} onClick={() => sfx.clack()}><Mascot who="loc" height={250} alt="" /></button>
-          <button className="hm hm-coc" tabIndex={-1} onClick={() => sfx.clack(3)}><Mascot who="coc" height={240} alt="" /></button>
+          <button className="hm hm-loc" tabIndex={-1} onClick={() => sfx.clack()}><Mascot who="loc" height={190} alt="" /></button>
+          <button className="hm hm-coc" tabIndex={-1} onClick={() => sfx.clack(3)}><Mascot who="coc" height={182} alt="" /></button>
         </div>
-        <a href="#su-menh" className="hero-scroll" aria-label="Cuộn xuống"><span /></a>
       </section>
 
       {/* ========== MISSION ========== */}

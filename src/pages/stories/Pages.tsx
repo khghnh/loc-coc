@@ -14,7 +14,7 @@ const Folio = ({ n, side }: { n: number; side: 'l' | 'r' }) => (
 export function CoverPage({ api }: { api: BookApi }) {
   return (
     <div className="fb-in fb-cover">
-      <img className="cv-bg" src="/assets/kv/hero-key-visual.webp" alt="" draggable={false} />
+      <img className="cv-bg" src="/assets/kv/hero-kv-v3.webp" alt="" draggable={false} />
       <div className="cv-shade" />
       <img className="cv-silk" src="/assets/kv/silk-2.webp" alt="" draggable={false} />
       <div className="cv-body">
