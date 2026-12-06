@@ -1,0 +1,33 @@
+.mag-modal { width: min(1140px, 96vw) !important; max-height: 92vh !important; padding: 24px 24px 20px; background: radial-gradient(circle at 12% 10%, var(--teal-50), transparent 45%), radial-gradient(circle at 90% 90%, var(--pink-50), transparent 45%), var(--paper); }
+.mag-head { padding-right: 48px; margin-bottom: 14px; }
+.mag-head .h-m { color: var(--navy); margin-top: 4px; }
+.mag-sub { margin: 4px 0 0; font-size: 14px; }
+
+.mag-stage { display: flex; justify-content: center; align-items: center; }
+.mag-host-wrap { position: relative; width: min(940px, 100%, calc((72vh - 90px) * 1.6)); }
+.mag-wrap.is-portrait .mag-host-wrap { width: min(440px, 100%); }
+.mag-host { position: relative; width: 100%; }
+.mag-loading { position: absolute; inset: 0; display: grid; place-items: center; min-height: 320px; font-weight: 700; color: var(--ink-soft); }
+
+.mag-book.stf__parent { position: relative; display: block; box-sizing: border-box; transform: translateZ(0); touch-action: pan-y; }
+.mag-book .stf__wrapper { position: relative; width: 100%; box-sizing: border-box; }
+.mag-book .stf__block { position: absolute; width: 100%; height: 100%; box-sizing: border-box; perspective: 2000px; }
+.mag-book .stf__item { display: none; position: absolute; transform-style: preserve-3d; }
+.mag-book .stf__outerShadow, .mag-book .stf__innerShadow, .mag-book .stf__hardShadow, .mag-book .stf__hardInnerShadow { position: absolute; left: 0; top: 0; }
+
+.mag-page { overflow: hidden; background: #fff; user-select: none; -webkit-user-select: none; }
+.mag-page.--left { box-shadow: inset -14px 0 24px -16px rgba(11, 33, 64, .32); border-radius: 8px 0 0 8px; }
+.mag-page.--right { box-shadow: inset 14px 0 24px -16px rgba(11, 33, 64, .32); border-radius: 0 8px 8px 0; }
+.mag-sheet { position: relative; width: 100%; height: 100%; background: #fff; display: grid; place-items: center; }
+.mag-sheet img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mag-num { position: absolute; right: 10px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(11, 33, 64, .72); color: #fff; font-size: 11px; font-weight: 700; }
+
+.mag-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
+.mag-indicator { font-weight: 800; color: var(--navy); min-width: 160px; text-align: center; font-size: 14px; }
+.mag-controls .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.mag-help { margin: 8px 0 0; text-align: center; font-size: 12.5px; color: var(--ink-soft); }
+
+@media (max-width: 640px) {
+  .mag-modal { padding: 16px 12px 14px; }
+  .mag-help { display: none; }
+}

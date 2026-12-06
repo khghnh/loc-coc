@@ -1,10 +1,10 @@
 /**
- * Bộ vẽ canvas của Mộc Studio: dáng guốc 3/4, quai theo chất liệu, phụ kiện, tay cầm chọn.
- * Mọi toạ độ ở hệ logic STAGE_W × STAGE_H; ngữ cảnh đã được scale trước khi gọi.
+ * Bộ vẽ canvas của Mộc Studio 360°: ảnh guốc thật theo 6 góc xoay + Quai Trong,
+ * mặt nạ alpha tự động cho cọ vẽ, phụ kiện DIY và tay cầm chọn.
  */
 import {
-  SHAPES, SHAPE_OFFSET_Y, STAGE_H, STAGE_W, accessoryByKey,
-  type AccessoryDef, type ClipShape, type PatchShape, type StudioItem, type StudioScene,
+  STAGE_H, STAGE_W, accessoryByKey, clogImageFor, viewDataOf,
+  type AccessoryDef, type ClipShape, type ClogShapeId, type PatchShape, type StudioItem, type StudioScene, type StudioViewKey,
 } from '../../data/studio';
 
 /* ---------------- Ảnh & pattern ---------------- */
@@ -47,7 +47,6 @@ function makeLaceTile() {
   const c = document.createElement('canvas'); c.width = 48; c.height = 48;
   const g = c.getContext('2d')!;
   g.strokeStyle = 'rgba(255,255,255,.92)'; g.fillStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6;
-  // hoa văn ren: hoa bốn cánh + vòng nối
   const flower = (x: number, y: number) => {
     for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x + Math.cos(i * Math.PI / 2) * 6, y + Math.sin(i * Math.PI / 2) * 6, 4.6, 4.6, 0, 0, Math.PI * 2); g.stroke(); }
     g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill();
@@ -58,15 +57,6 @@ function makeLaceTile() {
   [[0, 0], [48, 0], [0, 48], [48, 48], [24, 24]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 1.6, 0, Math.PI * 2); g.fill(); });
   laceTile = c; return c;
 }
-let weaveTile: HTMLCanvasElement | null = null;
-function makeWeaveTile() {
-  if (weaveTile) return weaveTile;
-  const c = document.createElement('canvas'); c.width = 8; c.height = 8;
-  const g = c.getContext('2d')!;
-  g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, 0, 4, 4); g.fillRect(4, 4, 4, 4);
-  g.fillStyle = 'rgba(11,33,64,.05)'; g.fillRect(4, 0, 4, 4); g.fillRect(0, 4, 4, 4);
-  weaveTile = c; return c;
-}
 
 /* ---------------- Tiện ích ---------------- */
 export function shade(hex: string, amt: number) {
@@ -76,177 +66,113 @@ export function shade(hex: string, amt: number) {
   r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
   return `rgb(${r},${g},${b})`;
 }
-const isLight = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 170; };
 function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-/* ---------------- Hình học dáng guốc ---------------- */
-interface Geo { top: Path2D; side: Path2D; strap: Path2D; lining: Path2D; stitch: Path2D; nails: [number, number][]; ground: number; }
-const GROUND: Record<string, number> = { 'got-vuong': 530, 'tam-ban': 474, 'got-cao': 614 };
-const geoCache = new Map<string, Geo>();
-export function geometry(shapeId: string): Geo {
-  const hit = geoCache.get(shapeId);
-  if (hit) return hit;
-  const s = SHAPES.find((x) => x.id === shapeId) ?? SHAPES[0];
-  const m = new DOMMatrix().translate(0, SHAPE_OFFSET_Y);
-  const mk = (d: string, mm: DOMMatrix = m) => { const p = new Path2D(); p.addPath(new Path2D(d), mm); return p; };
-  const cx = 380, cy = 330;
-  const inset = new DOMMatrix().translate(0, SHAPE_OFFSET_Y).translate(cx, cy).scale(0.9, 0.9).translate(-cx, -cy).translate(4, 8);
-  const g: Geo = {
-    top: mk(s.top), side: mk(s.side), strap: mk(s.strap), lining: mk(s.lining), stitch: mk(s.strap, inset),
-    nails: s.nails.map(([x, y]) => [x, y + SHAPE_OFFSET_Y]), ground: (GROUND[s.id] ?? 530) + SHAPE_OFFSET_Y,
-  };
-  geoCache.set(shapeId, g);
-  return g;
+/* ---------------- Khung ảnh guốc & mặt nạ alpha ---------------- */
+export function clogBox(im: HTMLImageElement, view: StudioViewKey) {
+  const maxW = view === 'quai-trong' ? 760 : 680;
+  const maxH = view === 'quai-trong' ? 470 : 450;
+  const k = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
+  const w = im.naturalWidth * k;
+  const h = im.naturalHeight * k;
+  return { x: (STAGE_W - w) / 2, y: (STAGE_H - h) / 2 + 6, w, h };
 }
 
-/** Mặt nạ vùng được phép tô (quai + mặt đế + thân đế), độ phân giải tuỳ chọn */
 const maskCache = new Map<string, HTMLCanvasElement>();
-export function maskCanvas(shapeId: string, scale: number) {
-  const k = `${shapeId}@${scale}`;
+export function maskCanvas(shape: ClogShapeId, view: StudioViewKey, scale: number): HTMLCanvasElement | null {
+  const src = clogImageFor(shape, view);
+  const im = getImg(src);
+  if (!im) return null;
+  const k = `${src}@${scale}`;
   const hit = maskCache.get(k);
   if (hit) return hit;
-  const c = document.createElement('canvas'); c.width = STAGE_W * scale; c.height = STAGE_H * scale;
-  const g = c.getContext('2d')!; g.scale(scale, scale); g.fillStyle = '#000';
-  const geo = geometry(shapeId);
-  g.fill(geo.side); g.fill(geo.top); g.fill(geo.strap); g.fill(geo.lining);
+  const c = document.createElement('canvas');
+  c.width = STAGE_W * scale;
+  c.height = STAGE_H * scale;
+  const g = c.getContext('2d')!;
+  g.scale(scale, scale);
+  const b = clogBox(im, view);
+  g.drawImage(im, b.x, b.y, b.w, b.h);
   maskCache.set(k, c);
   return c;
 }
 
-/* ---------------- Đế gỗ ---------------- */
-function grain(ctx: CanvasRenderingContext2D, clip: Path2D, y0: number, y1: number, color: string, seed: number, count: number) {
-  ctx.save(); ctx.clip(clip);
-  const r = rng(seed);
-  ctx.strokeStyle = color;
-  for (let i = 0; i < count; i++) {
-    const y = y0 + (y1 - y0) * (i / count) + r() * 6;
-    ctx.lineWidth = 0.8 + r() * 1.6;
-    ctx.globalAlpha = 0.25 + r() * 0.5;
-    ctx.beginPath(); ctx.moveTo(80, y);
-    for (let x = 80; x <= 920; x += 60) ctx.quadraticCurveTo(x + 30, y + (r() - 0.5) * 10, x + 60, y + (r() - 0.5) * 6);
-    ctx.stroke();
-  }
-  // mắt gỗ
-  ctx.globalAlpha = 0.35; ctx.lineWidth = 1.2;
-  for (let k = 0; k < 2; k++) {
-    const x = 300 + r() * 420, y = y0 + (y1 - y0) * (0.3 + r() * 0.4);
-    for (let j = 1; j < 4; j++) { ctx.beginPath(); ctx.ellipse(x, y, 10 * j, 3.2 * j, 0, 0, Math.PI * 2); ctx.stroke(); }
-  }
-  ctx.restore();
-}
+function drawClogPhoto(ctx: CanvasRenderingContext2D, scene: StudioScene) {
+  const src = clogImageFor(scene.shape, scene.view);
+  const im = getImg(src);
 
-function drawClog(ctx: CanvasRenderingContext2D, scene: StudioScene) {
-  const geo = geometry(scene.shape);
-  // bóng đổ dưới đế
-  const sh = ctx.createRadialGradient(500, geo.ground + 8, 10, 500, geo.ground + 8, 420);
-  sh.addColorStop(0, 'rgba(11,33,64,.28)'); sh.addColorStop(1, 'rgba(11,33,64,0)');
-  ctx.save(); ctx.translate(0, geo.ground + 8); ctx.scale(1, 0.07); ctx.translate(0, -(geo.ground + 8));
-  ctx.fillStyle = sh; ctx.fillRect(60, geo.ground - 420, 880, 860); ctx.restore();
-
-  const fin = scene.sole;
-  const side = ctx.createLinearGradient(0, 300 + SHAPE_OFFSET_Y, 0, geo.ground);
-  const top = ctx.createLinearGradient(0, 280 + SHAPE_OFFSET_Y, 0, 420 + SHAPE_OFFSET_Y);
-  if (fin === 'son-mai') {
-    side.addColorStop(0, '#1F3E6B'); side.addColorStop(0.5, '#0B2140'); side.addColorStop(1, '#06142A');
-    top.addColorStop(0, '#2A4670'); top.addColorStop(1, '#13305A');
-  } else if (fin === 'son-hong') {
-    side.addColorStop(0, '#FDEEF6'); side.addColorStop(0.55, '#F6B3D5'); side.addColorStop(1, '#E795BE');
-    top.addColorStop(0, '#FFF6FA'); top.addColorStop(1, '#FBD7E9');
-  } else {
-    side.addColorStop(0, '#EBC9A0'); side.addColorStop(0.6, '#D7AA78'); side.addColorStop(1, '#BF8D5B');
-    top.addColorStop(0, '#F6E2C4'); top.addColorStop(1, '#EBCDA5');
-  }
-  ctx.fillStyle = side; ctx.fill(geo.side);
-  if (fin === 'moc') grain(ctx, geo.side, 380 + SHAPE_OFFSET_Y, geo.ground, '#A9784A', 7, 16);
-  // gờ sáng & tối chân đế
-  ctx.save(); ctx.clip(geo.side);
-  const foot = ctx.createLinearGradient(0, geo.ground - 26, 0, geo.ground);
-  foot.addColorStop(0, 'rgba(11,33,64,0)'); foot.addColorStop(1, 'rgba(11,33,64,.22)');
-  ctx.fillStyle = foot; ctx.fillRect(0, geo.ground - 160, STAGE_W, 160);
-  if (fin !== 'moc') {
-    const gl = ctx.createLinearGradient(0, 380 + SHAPE_OFFSET_Y, 0, 440 + SHAPE_OFFSET_Y);
-    gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, 'rgba(255,255,255,.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = gl; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-  }
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(11,33,64,.22)'; ctx.lineWidth = 1.2; ctx.stroke(geo.side);
-
-  ctx.fillStyle = top; ctx.fill(geo.top);
-  if (fin === 'moc') grain(ctx, geo.top, 292 + SHAPE_OFFSET_Y, 410 + SHAPE_OFFSET_Y, '#C99B69', 3, 9);
-  // lõm gót chân & mũi
-  ctx.save(); ctx.clip(geo.top);
-  const cup = ctx.createRadialGradient(760, 340 + SHAPE_OFFSET_Y, 10, 760, 340 + SHAPE_OFFSET_Y, 140);
-  cup.addColorStop(0, 'rgba(11,33,64,.10)'); cup.addColorStop(1, 'rgba(11,33,64,0)');
-  ctx.fillStyle = cup; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 2.4; ctx.stroke(geo.top);
-  ctx.strokeStyle = 'rgba(11,33,64,.18)'; ctx.lineWidth = 1; ctx.stroke(geo.top);
-}
-
-function drawStrap(ctx: CanvasRenderingContext2D, scene: StudioScene) {
-  const geo = geometry(scene.shape);
-  const color = scene.strapColor;
-  const mat = scene.strapMaterial;
-  // lòng quai
-  ctx.fillStyle = shade(color, -0.55); ctx.fill(geo.lining);
-
+  // Đế bục & bóng đổ studio
+  const groundY = scene.view === 'quai-trong' ? 560 : 548;
+  const sh = ctx.createRadialGradient(500, groundY, 20, 500, groundY, 360);
+  sh.addColorStop(0, 'rgba(11,33,64,.22)');
+  sh.addColorStop(0.6, 'rgba(11,33,64,.08)');
+  sh.addColorStop(1, 'rgba(11,33,64,0)');
   ctx.save();
-  ctx.shadowColor = 'rgba(11,33,64,.25)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
-  ctx.fillStyle = color; ctx.fill(geo.strap);
+  ctx.translate(0, groundY);
+  ctx.scale(1, 0.14);
+  ctx.translate(0, -groundY);
+  ctx.fillStyle = sh;
+  ctx.fillRect(100, groundY - 360, 800, 720);
   ctx.restore();
 
-  ctx.save(); ctx.clip(geo.strap);
-  if (mat.startsWith('denim')) {
-    const p = texPattern(ctx, `/assets/studio/tex/${mat}.webp`, 0.9);
-    if (p) { ctx.fillStyle = p; ctx.fill(geo.strap); }
-  } else if (mat === 'opal') {
-    const p = texPattern(ctx, '/assets/studio/tex/opal.webp', 0.8);
-    if (p) { ctx.globalAlpha = 0.75; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = p; ctx.fill(geo.strap); }
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    const r = rng(11);
-    for (let i = 0; i < 70; i++) {
-      const x = 200 + r() * 350, y = 200 + SHAPE_OFFSET_Y + r() * 210;
-      ctx.fillStyle = `rgba(255,255,255,${0.4 + r() * 0.6})`; ctx.beginPath(); ctx.arc(x, y, 0.6 + r() * 1.8, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (mat === 'lace') {
-    const p = pattern(ctx, 'lace', makeLaceTile, 0.9);
-    if (p) { ctx.globalAlpha = 0.85; ctx.fillStyle = p; ctx.fill(geo.strap); ctx.globalAlpha = 1; }
-  } else if (mat === 'satin') {
-    const g = ctx.createLinearGradient(220, 200 + SHAPE_OFFSET_Y, 540, 420 + SHAPE_OFFSET_Y);
-    [[0, 0], [0.18, 0.5], [0.3, 0], [0.52, 0.32], [0.62, 0], [0.82, 0.45], [1, 0]].forEach(([o, a]) => g.addColorStop(o, `rgba(255,255,255,${a})`));
-    ctx.fillStyle = g; ctx.fill(geo.strap);
-  } else {
-    const p = pattern(ctx, 'weave', makeWeaveTile);
-    if (p) { ctx.fillStyle = p; ctx.fill(geo.strap); }
+  if (!im) {
+    ctx.fillStyle = 'rgba(11,33,64,.45)';
+    ctx.font = '700 18px "SVN-Gilroy", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Đang tải góc guốc…', STAGE_W / 2, STAGE_H / 2);
+    return;
   }
-  // khối & bóng
-  const hl = ctx.createRadialGradient(410, 250 + SHAPE_OFFSET_Y, 10, 410, 250 + SHAPE_OFFSET_Y, 190);
-  hl.addColorStop(0, 'rgba(255,255,255,.32)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = hl; ctx.fill(geo.strap);
-  const lr = ctx.createLinearGradient(190, 0, 550, 0);
-  lr.addColorStop(0, 'rgba(11,33,64,.22)'); lr.addColorStop(0.3, 'rgba(11,33,64,0)'); lr.addColorStop(0.82, 'rgba(11,33,64,0)'); lr.addColorStop(1, 'rgba(11,33,64,.28)');
-  ctx.fillStyle = lr; ctx.fill(geo.strap);
-  const bt = ctx.createLinearGradient(0, 360 + SHAPE_OFFSET_Y, 0, 412 + SHAPE_OFFSET_Y);
-  bt.addColorStop(0, 'rgba(11,33,64,0)'); bt.addColorStop(1, 'rgba(11,33,64,.22)');
-  ctx.fillStyle = bt; ctx.fill(geo.strap);
-  ctx.lineWidth = 18; ctx.strokeStyle = 'rgba(11,33,64,.10)'; ctx.stroke(geo.strap);
-  ctx.restore();
-  // đường chỉ may
-  ctx.save(); ctx.clip(geo.strap);
-  ctx.setLineDash([9, 7]); ctx.lineWidth = 2.2;
-  ctx.strokeStyle = isLight(color) && !mat.startsWith('denim') ? 'rgba(11,33,64,.32)' : 'rgba(245,245,245,.75)';
-  ctx.stroke(geo.stitch);
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(11,33,64,.28)'; ctx.lineWidth = 1.4; ctx.stroke(geo.strap);
-}
 
-function drawNails(ctx: CanvasRenderingContext2D, scene: StudioScene) {
-  const geo = geometry(scene.shape);
-  for (const [x, y] of geo.nails) {
-    const g = ctx.createRadialGradient(x - 2, y - 2, 0.5, x, y, 7);
-    g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.45, '#C9D1DC'); g.addColorStop(1, '#6B7A90');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(11,33,64,.4)'; ctx.lineWidth = 1; ctx.stroke();
+  const b = clogBox(im, scene.view);
+  ctx.save();
+  ctx.shadowColor = 'rgba(11,33,64,.18)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 12;
+  ctx.drawImage(im, b.x, b.y, b.w, b.h);
+  ctx.restore();
+
+  // Phủ sắc màu / chất liệu trong mờ tinh tế trên góc Quai Trong khi người dùng chọn
+  if (scene.view === 'quai-trong' && (scene.strapColor !== 'none' || scene.strapMaterial !== 'tron')) {
+    const off = document.createElement('canvas');
+    off.width = STAGE_W;
+    off.height = STAGE_H;
+    const og = off.getContext('2d')!;
+    // Vùng 2 quai trong trên QUAI TRONG.png (trái & phải)
+    og.beginPath();
+    og.ellipse(b.x + b.w * 0.34, b.y + b.h * 0.49, b.w * 0.14, b.h * 0.18, -0.35, 0, Math.PI * 2);
+    og.ellipse(b.x + b.w * 0.65, b.y + b.h * 0.48, b.w * 0.14, b.h * 0.18, -0.25, 0, Math.PI * 2);
+    og.clip();
+
+    if (scene.strapMaterial.startsWith('denim')) {
+      const p = texPattern(og, `/assets/studio/tex/${scene.strapMaterial}.webp`, 0.7);
+      if (p) { og.globalAlpha = 0.55; og.fillStyle = p; og.fillRect(b.x, b.y, b.w, b.h); }
+    } else if (scene.strapMaterial === 'opal') {
+      const p = texPattern(og, '/assets/studio/tex/opal.webp', 0.6);
+      if (p) { og.globalAlpha = 0.5; og.fillStyle = p; og.fillRect(b.x, b.y, b.w, b.h); }
+    } else if (scene.strapMaterial === 'lace') {
+      const p = pattern(og, 'lace', makeLaceTile, 0.8);
+      if (p) { og.globalAlpha = 0.6; og.fillStyle = p; og.fillRect(b.x, b.y, b.w, b.h); }
+    } else if (scene.strapMaterial === 'satin') {
+      const g = og.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+      g.addColorStop(0, 'rgba(255,255,255,.05)');
+      g.addColorStop(0.5, 'rgba(255,255,255,.45)');
+      g.addColorStop(1, 'rgba(255,255,255,.05)');
+      og.fillStyle = g;
+      og.fillRect(b.x, b.y, b.w, b.h);
+    }
+    if (scene.strapColor !== 'none') {
+      og.globalAlpha = 0.34;
+      og.fillStyle = scene.strapColor;
+      og.fillRect(b.x, b.y, b.w, b.h);
+    }
+    // Cắt gọn theo kênh alpha của ảnh guốc
+    og.globalAlpha = 1;
+    og.globalCompositeOperation = 'destination-in';
+    og.drawImage(im, b.x, b.y, b.w, b.h);
+
+    ctx.save();
+    ctx.drawImage(off, 0, 0);
+    ctx.restore();
   }
 }
 
@@ -336,7 +262,6 @@ function ribbonPath(w: number, h: number) {
   return p;
 }
 
-/** Vẽ phụ kiện căn giữa gốc toạ độ, kích thước def.w × def.h */
 export function drawAccessory(ctx: CanvasRenderingContext2D, def: AccessoryDef) {
   const { w, h } = def;
   if (def.type === 'patch' && def.shape) {
@@ -527,17 +452,16 @@ export function handleAt(it: StudioItem, x: number, y: number, r: number): 'rota
 
 export interface RenderOpts { selectedId?: string | null; paint?: HTMLCanvasElement | null; handleR?: number; }
 export function renderScene(ctx: CanvasRenderingContext2D, scene: StudioScene, o: RenderOpts = {}) {
-  drawClog(ctx, scene);
-  drawStrap(ctx, scene);
+  drawClogPhoto(ctx, scene);
   if (o.paint) ctx.drawImage(o.paint, 0, 0, STAGE_W, STAGE_H);
-  drawNails(ctx, scene);
-  for (const it of [...scene.items].sort((a, b) => a.z - b.z)) {
+  const curItems = viewDataOf(scene).items;
+  for (const it of [...curItems].sort((a, b) => a.z - b.z)) {
     const def = accessoryByKey(it.kind); if (!def) continue;
     ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rotation); ctx.scale(it.scale, it.scale);
     drawAccessory(ctx, def);
     ctx.restore();
   }
-  const sel = o.selectedId ? scene.items.find((i) => i.id === o.selectedId) : null;
+  const sel = o.selectedId ? curItems.find((i) => i.id === o.selectedId) : null;
   if (sel) {
     const r = o.handleR ?? 14;
     const { hw, hh } = itemBox(sel);
@@ -561,7 +485,6 @@ export function renderScene(ctx: CanvasRenderingContext2D, scene: StudioScene, o
   }
 }
 
-/** Nền cho ảnh xuất */
 export function drawExportBackground(ctx: CanvasRenderingContext2D) {
   const g = ctx.createLinearGradient(0, 0, STAGE_W, STAGE_H);
   g.addColorStop(0, '#F5F5F5'); g.addColorStop(0.45, '#E6FAF9'); g.addColorStop(1, '#FDEEF6');
@@ -570,5 +493,4 @@ export function drawExportBackground(ctx: CanvasRenderingContext2D) {
   blob(160, 120, 300, 'rgba(183,253,213,.55)'); blob(860, 600, 340, 'rgba(251,215,233,.7)');
 }
 
-/** Pattern texture cho ngữ cảnh bất kỳ (dùng cho cọ Nhũ Opal) */
 export const texPatternFor = (ctx: CanvasRenderingContext2D, src: string, scale = 1) => texPattern(ctx, src, scale);

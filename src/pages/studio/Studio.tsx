@@ -1,45 +1,46 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ACCESSORIES, BRUSHES, DEFAULT_SCENE, GROUPS, GROUP_PAINT_NOTE, MATERIALS, PAINT_COLORS, SHAPES, SHAPE_OFFSET_Y,
-  SOLE_FINISHES, STAGE_H, STAGE_W, STRAP_COLORS, accessoryByKey,
-  type AccessoryDef, type BrushId, type GroupId, type StudioItem, type StudioScene,
+  ACCESSORIES, ALL_CLOG_SRCS, ANGLE_DEG, ANGLE_KEYS, ANGLE_NAMES, BRUSHES, DEFAULT_SCENE, GROUPS, GROUP_PAINT_NOTE,
+  MATERIALS, PAINT_COLORS, SHAPES, STAGE_H, STAGE_W, STRAP_COLORS, accessoryByKey, viewDataOf,
+  type AccessoryDef, type BrushId, type ClogShapeId, type GroupId, type StudioItem, type StudioScene, type StudioViewData, type StudioViewKey,
 } from '../../data/studio';
 import { ROUTES } from '../../data/site';
-import { useApp } from '../../state/store';
+import { useApp, useFx } from '../../state/store';
 import { usePageMeta } from '../../lib/seo';
 import { sfx } from '../../lib/sound';
 import { Mascot } from '../../components/Mascot';
 import { Modal } from '../../components/Modal';
-import { Arrow, Brush, Download, Eraser, Hand, Layers, Redo, Reset, Save, Trash, Undo, Up, Down, Plus, Sparkle } from '../../components/Icons';
+import { Arrow, ArrowLeft, Brush, Download, Eraser, Hand, Layers, Redo, Reset, Save, Trash, Undo, Up, Down, Plus, Sparkle } from '../../components/Icons';
 import {
   drawAccessory, drawExportBackground, getImg, handleAt, itemAt, maskCanvas, onImagesLoaded, preload, renderScene, texPatternFor,
 } from './draw';
 import './studio.css';
 
-const PS = 1.5; // độ phân giải lớp vẽ tay so với toạ độ logic
+const PS = 1.5;
 const MAX_HISTORY = 40;
-type Mode = 'select' | 'brush' | 'eraser';
+type Mode = 'select' | 'spin' | 'brush' | 'eraser';
 type Tab = 'base' | 'acc' | 'paint' | 'layers';
 type Drag =
   | { kind: 'move'; id: string; dx: number; dy: number; before: StudioScene }
   | { kind: 'rotate'; id: string; before: StudioScene }
   | { kind: 'scale'; id: string; d0: number; s0: number; before: StudioScene }
   | { kind: 'paint'; last: [number, number]; before: StudioScene; moved: boolean }
+  | { kind: 'spin'; startX: number; startAngle: number }
   | null;
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clampN = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const isScene = (x: unknown): x is StudioScene => !!x && typeof x === 'object' && (x as StudioScene).v === 1 && Array.isArray((x as StudioScene).items);
+const isSceneV2 = (x: unknown): x is StudioScene =>
+  !!x && typeof x === 'object' && (x as StudioScene).v === 2 && typeof (x as StudioScene).views === 'object';
 
 const TUTORIAL = [
-  { title: 'Chào bạn, Cộc đây!', text: 'Ở Mộc Studio, bạn tự tay dệt chất riêng cho đôi guốc. Bắt đầu ở tab “Dáng & quai”: chọn dáng đế, màu và chất liệu quai nha.' },
-  { title: 'Thêm phụ kiện', text: 'Tab “Phụ kiện” chia theo ba bộ DIY: Denim, Bedazzled, Coquette. Chạm để thêm, kéo để di chuyển; tay cầm ngọc lam để xoay, tay cầm xanh đêm để phóng to.' },
-  { title: 'Cọ vẽ & tẩy', text: 'Tab “Cọ vẽ” có acrylic pastel, acrylic nhũ và nhũ Opal. Yên tâm, cọ chỉ tô trong vùng quai và đế guốc thôi!' },
-  { title: 'Lưu & mang về nhà', text: 'Lưu thiết kế trên trình duyệt hoặc xuất ảnh PNG. Cộc sẽ gợi ý bộ DIY hợp gu để bạn làm thật tại nhà nè!' },
+  { title: 'Chào bạn, Cộc đây!', text: 'Ở Mộc Studio 360°, bạn có thể chọn 3 dáng guốc (xuồng, gót thấp, gót cao), xoay tròn 360° hoặc chuyển sang góc Quai Trong để trang trí trực tiếp lên quai.' },
+  { title: 'Xoay 360° ngắm mọi góc', text: 'Dùng thanh xoay 360° bên dưới khung hoặc bật chế độ “Xoay 360°” rồi kéo ngang chuột để xoay guốc qua 6 góc thực tế — mỗi góc đều lưu riêng phụ kiện và nét vẽ của bạn!' },
+  { title: 'Thêm phụ kiện & Cọ vẽ', text: 'Tab “Phụ kiện” chia theo 3 bộ DIY Denim, Bedazzled, Coquette. Tab “Cọ vẽ” tự động giữ nét tô gọn trên thân và quai guốc ở mọi góc xoay.' },
+  { title: 'Lưu & mang về nhà', text: 'Lưu thiết kế trên trình duyệt hoặc xuất ảnh PNG để nhận dấu Mộc “Custom guốc”. Cộc sẽ gợi ý bộ DIY hợp gu cho bạn nè!' },
 ];
 
-/** Thumbnail phụ kiện vẽ bằng chính bộ vẽ canvas */
 function AccThumb({ def, tick }: { def: AccessoryDef; tick: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -54,14 +55,14 @@ function AccThumb({ def, tick }: { def: AccessoryDef; tick: number }) {
 }
 
 export default function Studio() {
-  usePageMeta('Mộc Studio', 'Mộc Studio – tự tay custom guốc mộc trên canvas: chọn dáng, màu quai, chất liệu, phụ kiện Denim, Bedazzled, Coquette, vẽ cọ và xuất ảnh PNG.');
+  usePageMeta('Mộc Studio 360°', 'Mộc Studio – tự tay custom guốc mộc 360°: chọn guốc xuồng, guốc gót thấp, guốc gót cao, xoay 360°, trang trí quai trong với phụ kiện Denim, Bedazzled, Coquette và xuất ảnh PNG.');
   const saved = useApp((s) => s.studioDesign);
   const saveStudio = useApp((s) => s.saveStudio);
   const award = useApp((s) => s.award);
   const tutorialSeen = useApp((s) => s.studioTutorialSeen);
   const setTutorialSeen = useApp((s) => s.setStudioTutorialSeen);
 
-  const [scene, setScene] = useState<StudioScene>(() => (isScene(saved) ? { ...DEFAULT_SCENE, ...saved } : DEFAULT_SCENE));
+  const [scene, setScene] = useState<StudioScene>(() => (isSceneV2(saved) ? { ...DEFAULT_SCENE, ...saved } : DEFAULT_SCENE));
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('select');
   const [tab, setTab] = useState<Tab>('base');
@@ -81,30 +82,42 @@ export default function Studio() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const paintRef = useRef<HTMLCanvasElement | null>(null);
-  const paintURL = useRef<string | null>(scene.paint);
+  const paintKeyRef = useRef<string>('');
   const drag = useRef<Drag>(null);
   const live = useRef<StudioScene | null>(null);
   const raf = useRef(0);
   const [cursor, setCursor] = useState('default');
 
-  /* ---------- lớp vẽ tay ---------- */
+  const curView = viewDataOf(scene);
+  const curItems = curView.items;
+
+  /* ---------- lớp vẽ tay theo từng góc ---------- */
   if (!paintRef.current && typeof document !== 'undefined') {
     const c = document.createElement('canvas'); c.width = STAGE_W * PS; c.height = STAGE_H * PS; paintRef.current = c;
   }
-  const loadPaint = useCallback((url: string | null) => {
+  const loadPaint = useCallback((url: string | null, key: string) => {
     const c = paintRef.current!; const g = c.getContext('2d')!;
-    paintURL.current = url;
+    paintKeyRef.current = key;
     if (!url) { g.clearRect(0, 0, c.width, c.height); setTick((t) => t + 1); return; }
     const im = new Image();
-    im.onload = () => { if (paintURL.current !== url) return; g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); setTick((t) => t + 1); };
+    im.onload = () => {
+      if (paintKeyRef.current !== key) return;
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(im, 0, 0, c.width, c.height);
+      setTick((t) => t + 1);
+    };
     im.src = url;
   }, []);
-  useEffect(() => { loadPaint(scene.paint); /* lần đầu */ // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
-  /* ---------- tải ảnh ---------- */
+  useEffect(() => {
+    const key = `${scene.view}::${curView.paint ?? ''}`;
+    if (paintKeyRef.current !== key) loadPaint(curView.paint, key);
+  }, [scene.view, curView.paint, loadPaint]);
+
+  /* ---------- tải trước toàn bộ ảnh 360° & phụ kiện ---------- */
   useEffect(() => {
     preload([
+      ...ALL_CLOG_SRCS,
       ...ACCESSORIES.flatMap((a) => [a.src, a.tex].filter(Boolean) as string[]),
       ...MATERIALS.flatMap((m) => (m.tex ? [m.tex] : [])),
       '/assets/brand/logo.webp',
@@ -112,7 +125,7 @@ export default function Studio() {
     return onImagesLoaded(() => setTick((t) => t + 1));
   }, []);
 
-  /* ---------- kích thước canvas (devicePixelRatio) ---------- */
+  /* ---------- kích thước canvas ---------- */
   const [dims, setDims] = useState({ w: 800, dpr: 1 });
   useEffect(() => {
     const el = wrapRef.current; if (!el) return;
@@ -121,10 +134,9 @@ export default function Studio() {
     return () => ro.disconnect();
   }, []);
 
-  /* ---------- khung nhìn: cắt bớt khoảng trống, mobile phóng to dáng guốc ---------- */
-  const view = dims.w < 640 ? { x: 92, y: 140, w: 820, h: 480 } : { x: 40, y: 100, w: 920, h: 540 };
-  /* ---------- vẽ ---------- */
+  const view = dims.w < 640 ? { x: 60, y: 60, w: 880, h: 580 } : { x: 20, y: 40, w: 960, h: 610 };
   const handleR = (14 * view.w) / Math.max(300, dims.w);
+
   useEffect(() => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
@@ -145,10 +157,16 @@ export default function Studio() {
   const commit = useCallback((next: StudioScene) => { pushPast(sceneRef.current); setScene(next); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const update = (patch: Partial<StudioScene>) => commit({ ...sceneRef.current, ...patch });
+  const patchView = (patch: Partial<StudioViewData>, record = true) => {
+    const s = sceneRef.current;
+    const prev = viewDataOf(s);
+    const next: StudioScene = { ...s, views: { ...s.views, [s.view]: { ...prev, ...patch } } };
+    if (record) commit(next); else setScene(next);
+  };
   const restore = (s: StudioScene) => {
     setScene(s);
-    if (s.paint !== paintURL.current) loadPaint(s.paint);
-    if (selected && !s.items.some((i) => i.id === selected)) setSelected(null);
+    const vd = viewDataOf(s);
+    if (selected && !vd.items.some((i) => i.id === selected)) setSelected(null);
   };
   const undo = useCallback(() => {
     const prev = past.current.pop(); if (!prev) return;
@@ -163,40 +181,68 @@ export default function Studio() {
 
   const say = (t: string) => { setToast(t); window.setTimeout(() => setToast((x) => (x === t ? null : x)), 2600); };
 
+  /* ---------- chuyển góc 360° & dáng guốc ---------- */
+  const setView = (v: StudioViewKey) => {
+    if (sceneRef.current.view === v) return;
+    setSelected(null);
+    setScene((s) => ({ ...s, view: v }));
+    sfx.pop();
+  };
+  const stepAngle = (delta: number) => {
+    const cur = sceneRef.current.view;
+    const idx = cur === 'quai-trong' ? 0 : ANGLE_KEYS.indexOf(cur);
+    const nextIdx = (idx + delta + ANGLE_KEYS.length) % ANGLE_KEYS.length;
+    setSelected(null);
+    setScene((s) => ({ ...s, view: ANGLE_KEYS[nextIdx] }));
+    sfx.clack(1);
+  };
+  const pickShape = (shape: ClogShapeId) => {
+    const s = sceneRef.current;
+    const nextView: StudioViewKey = s.view === 'quai-trong' ? '1' : s.view;
+    commit({ ...s, shape, view: nextView });
+    setSelected(null);
+    sfx.clack(1);
+  };
+
   /* ---------- phụ kiện ---------- */
   const addItem = (def: AccessoryDef) => {
     const s = sceneRef.current;
-    const z = s.items.reduce((m, i) => Math.max(m, i.z), 0) + 1;
+    const vd = viewDataOf(s);
+    const z = vd.items.reduce((m, i) => Math.max(m, i.z), 0) + 1;
     const it: StudioItem = {
       id: uid(), kind: def.key, src: def.src, shape: def.shape ?? def.vector,
-      x: 385 + (Math.random() - 0.5) * 230, y: 310 + SHAPE_OFFSET_Y + (Math.random() - 0.5) * 110,
-      scale: 1, rotation: (Math.random() - 0.5) * 0.4, z,
+      x: 500 + (Math.random() - 0.5) * 180, y: 345 + (Math.random() - 0.5) * 90,
+      scale: 1, rotation: (Math.random() - 0.5) * 0.35, z,
     };
-    commit({ ...s, items: [...s.items, it] });
+    patchView({ items: [...vd.items, it] });
     setSelected(it.id); setMode('select'); sfx.pop();
   };
-  const selItem = scene.items.find((i) => i.id === selected) ?? null;
+  const selItem = curItems.find((i) => i.id === selected) ?? null;
   const patchItem = (id: string, p: Partial<StudioItem>, record = true) => {
-    const s = sceneRef.current;
-    const next = { ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) };
-    if (record) commit(next); else setScene(next);
+    const vd = viewDataOf(sceneRef.current);
+    patchView({ items: vd.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }, record);
   };
-  const removeItem = (id: string) => { const s = sceneRef.current; commit({ ...s, items: s.items.filter((i) => i.id !== id) }); setSelected(null); sfx.pop(); };
+  const removeItem = (id: string) => {
+    const vd = viewDataOf(sceneRef.current);
+    patchView({ items: vd.items.filter((i) => i.id !== id) });
+    setSelected(null); sfx.pop();
+  };
   const duplicate = (id: string) => {
-    const s = sceneRef.current; const src = s.items.find((i) => i.id === id); if (!src) return;
-    const z = s.items.reduce((m, i) => Math.max(m, i.z), 0) + 1;
+    const vd = viewDataOf(sceneRef.current);
+    const src = vd.items.find((i) => i.id === id); if (!src) return;
+    const z = vd.items.reduce((m, i) => Math.max(m, i.z), 0) + 1;
     const it = { ...src, id: uid(), x: src.x + 24, y: src.y + 18, z };
-    commit({ ...s, items: [...s.items, it] }); setSelected(it.id);
+    patchView({ items: [...vd.items, it] });
+    setSelected(it.id);
   };
   const reorder = (id: string, dir: 1 | -1) => {
-    const s = sceneRef.current;
-    const sorted = [...s.items].sort((a, b) => a.z - b.z);
+    const vd = viewDataOf(sceneRef.current);
+    const sorted = [...vd.items].sort((a, b) => a.z - b.z);
     const i = sorted.findIndex((x) => x.id === id); const j = i + dir;
     if (i < 0 || j < 0 || j >= sorted.length) return;
     [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
-    commit({ ...s, items: sorted.map((x, k) => ({ ...x, z: k + 1 })) });
+    patchView({ items: sorted.map((x, k) => ({ ...x, z: k + 1 })) });
   };
-  /** thanh trượt: ghi lịch sử một lần mỗi lượt kéo */
   const liveStart = () => { if (!live.current) live.current = sceneRef.current; };
   const liveEnd = () => { if (live.current && live.current !== sceneRef.current) pushPast(live.current); live.current = null; };
 
@@ -206,7 +252,7 @@ export default function Studio() {
     return [view.x + ((e.clientX - r.left) * view.w) / r.width, view.y + ((e.clientY - r.top) * view.h) / r.height] as [number, number];
   };
 
-  /* ---------- vẽ cọ ---------- */
+  /* ---------- vẽ cọ (tự động bám theo alpha ảnh guốc) ---------- */
   const paintSeg = (a: [number, number], b: [number, number]) => {
     const c = paintRef.current!; const g = c.getContext('2d')!;
     g.save(); g.setTransform(PS, 0, 0, PS, 0, 0);
@@ -226,24 +272,22 @@ export default function Studio() {
       g.globalAlpha = 1;
     }
     g.restore();
-    // giới hạn trong vùng quai + đế (chỉ vùng vừa vẽ)
+
     if (mode === 'brush') {
-      const pad = brushSize + 4;
-      const x0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - pad) * PS)), y0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - pad) * PS));
-      const x1 = Math.min(c.width, Math.ceil((Math.max(a[0], b[0]) + pad) * PS)), y1 = Math.min(c.height, Math.ceil((Math.max(a[1], b[1]) + pad) * PS));
-      if (x1 > x0 && y1 > y0) {
-        // destination-in ảnh hưởng toàn canvas → giới hạn bằng clip theo vùng nét vừa vẽ
-        g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
-        g.globalCompositeOperation = 'destination-in';
-        g.drawImage(maskCanvas(sceneRef.current.shape, PS), 0, 0);
-        g.restore();
+      const mask = maskCanvas(sceneRef.current.shape, sceneRef.current.view, PS);
+      if (mask) {
+        const pad = brushSize + 4;
+        const x0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - pad) * PS)), y0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - pad) * PS));
+        const x1 = Math.min(c.width, Math.ceil((Math.max(a[0], b[0]) + pad) * PS)), y1 = Math.min(c.height, Math.ceil((Math.max(a[1], b[1]) + pad) * PS));
+        if (x1 > x0 && y1 > y0) {
+          g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+          g.globalCompositeOperation = 'destination-in';
+          g.drawImage(mask, 0, 0);
+          g.restore();
+        }
       }
     }
     setTick((t) => t + 1);
-  };
-  const clipPaintToShape = (shapeId: string) => {
-    const c = paintRef.current!; const g = c.getContext('2d')!;
-    g.save(); g.globalCompositeOperation = 'destination-in'; g.drawImage(maskCanvas(shapeId, PS), 0, 0); g.restore();
   };
 
   /* ---------- con trỏ trên canvas ---------- */
@@ -251,7 +295,13 @@ export default function Studio() {
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = toStage(e);
     const s = sceneRef.current;
-    if (mode !== 'select') {
+    if (mode === 'spin') {
+      const idx = s.view === 'quai-trong' ? 0 : ANGLE_KEYS.indexOf(s.view);
+      drag.current = { kind: 'spin', startX: e.clientX, startAngle: idx };
+      setCursor('grabbing');
+      return;
+    }
+    if (mode === 'brush' || mode === 'eraser') {
       drag.current = { kind: 'paint', last: p, before: s, moved: false };
       paintSeg(p, p);
       return;
@@ -262,7 +312,8 @@ export default function Studio() {
       if (h === 'rotate') { drag.current = { kind: 'rotate', id: selItem.id, before: s }; return; }
       if (h === 'scale') { drag.current = { kind: 'scale', id: selItem.id, d0: Math.hypot(p[0] - selItem.x, p[1] - selItem.y), s0: selItem.scale, before: s }; return; }
     }
-    const hit = itemAt(s.items, p[0], p[1]);
+    const items = viewDataOf(s).items;
+    const hit = itemAt(items, p[0], p[1]);
     if (hit) { setSelected(hit.id); drag.current = { kind: 'move', id: hit.id, dx: p[0] - hit.x, dy: p[1] - hit.y, before: s }; }
     else setSelected(null);
   };
@@ -270,13 +321,24 @@ export default function Studio() {
     const p = toStage(e);
     const d = drag.current;
     if (!d) {
+      if (mode === 'spin') { setCursor('grab'); return; }
       if (mode !== 'select') { setCursor('crosshair'); return; }
       const h = selItem && handleAt(selItem, p[0], p[1], handleR * 1.3);
-      setCursor(h === 'rotate' ? 'grab' : h === 'scale' ? 'nwse-resize' : h === 'del' ? 'pointer' : itemAt(sceneRef.current.items, p[0], p[1]) ? 'move' : 'default');
+      setCursor(h === 'rotate' ? 'grab' : h === 'scale' ? 'nwse-resize' : h === 'del' ? 'pointer' : itemAt(viewDataOf(sceneRef.current).items, p[0], p[1]) ? 'move' : 'default');
+      return;
+    }
+    if (d.kind === 'spin') {
+      const steps = Math.round((e.clientX - d.startX) / 52);
+      const nextIdx = ((d.startAngle + steps) % ANGLE_KEYS.length + ANGLE_KEYS.length) % ANGLE_KEYS.length;
+      const nextView = ANGLE_KEYS[nextIdx];
+      if (sceneRef.current.view !== nextView) {
+        setScene((s) => ({ ...s, view: nextView }));
+        sfx.clack(1);
+      }
       return;
     }
     if (d.kind === 'paint') { paintSeg(d.last, p); d.last = p; d.moved = true; return; }
-    const it = sceneRef.current.items.find((i) => i.id === d.id); if (!it) return;
+    const it = viewDataOf(sceneRef.current).items.find((i) => i.id === d.id); if (!it) return;
     if (d.kind === 'move') patchItem(d.id, { x: clampN(p[0] - d.dx, view.x + 10, view.x + view.w - 10), y: clampN(p[1] - d.dy, view.y + 10, view.y + view.h - 10) }, false);
     else if (d.kind === 'rotate') {
       let a = Math.atan2(p[1] - it.y, p[0] - it.x) + Math.PI / 2;
@@ -287,14 +349,16 @@ export default function Studio() {
   const onUp = () => {
     const d = drag.current; drag.current = null;
     if (!d) return;
+    if (d.kind === 'spin') { setCursor('grab'); return; }
     if (d.kind === 'paint') {
       const url = paintRef.current!.toDataURL('image/png');
-      paintURL.current = url;
       const s = sceneRef.current;
+      paintKeyRef.current = `${s.view}::${url}`;
       const pg = { ...s.paintGroups };
       if (mode === 'brush') { const gid = BRUSHES.find((b) => b.id === brush)!.group; pg[gid] = (pg[gid] ?? 0) + 1; }
+      const prev = viewDataOf(s);
       pushPast(d.before);
-      setScene({ ...s, paint: url, paintGroups: pg });
+      setScene({ ...s, paintGroups: pg, views: { ...s.views, [s.view]: { ...prev, paint: url } } });
       return;
     }
     if (d.before !== sceneRef.current) pushPast(d.before);
@@ -311,7 +375,7 @@ export default function Studio() {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); removeItem(selected); }
       else if (selected && e.key.startsWith('Arrow')) {
         e.preventDefault();
-        const it = sceneRef.current.items.find((i) => i.id === selected); if (!it) return;
+        const it = viewDataOf(sceneRef.current).items.find((i) => i.id === selected); if (!it) return;
         const st = e.shiftKey ? 10 : 2;
         const dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
         patchItem(selected, { x: it.x + dx, y: it.y + dy });
@@ -323,25 +387,33 @@ export default function Studio() {
   }, [selected, undo, redo]);
 
   /* ---------- gợi ý bộ DIY ---------- */
+  const allItems = useMemo(() => Object.values(scene.views).flatMap((v) => v?.items ?? []), [scene.views]);
+  const hasAnyPaint = useMemo(() => Object.values(scene.views).some((v) => !!v?.paint), [scene.views]);
   const scores = useMemo(() => {
     const sc: Record<GroupId, number> = { denim: 0, bedazzled: 0, coquette: 0 };
-    for (const it of scene.items) { const d = accessoryByKey(it.kind); if (d) sc[d.group] += 1; }
+    for (const it of allItems) { const d = accessoryByKey(it.kind); if (d) sc[d.group] += 1; }
     const mg = MATERIALS.find((m) => m.id === scene.strapMaterial)?.group; if (mg) sc[mg] += 2;
     for (const [g, n] of Object.entries(scene.paintGroups)) sc[g as GroupId] += Math.min(2, (n ?? 0) * 0.5);
     return sc;
-  }, [scene]);
+  }, [allItems, scene.strapMaterial, scene.paintGroups]);
   const total = scores.denim + scores.bedazzled + scores.coquette;
   const best = GROUPS.reduce((a, b) => (scores[b.id] > scores[a.id] ? b : a), GROUPS[0]);
-  const isEmpty = scene.items.length === 0 && !scene.paint && scene.strapMaterial === DEFAULT_SCENE.strapMaterial && scene.strapColor === DEFAULT_SCENE.strapColor && scene.shape === DEFAULT_SCENE.shape && scene.sole === DEFAULT_SCENE.sole;
+  const isEmpty = allItems.length === 0 && !hasAnyPaint && scene.strapMaterial === DEFAULT_SCENE.strapMaterial && scene.strapColor === DEFAULT_SCENE.strapColor && scene.shape === DEFAULT_SCENE.shape;
+
+  const triggerStudioComplete = () => {
+    const had = !!useApp.getState().stamps.custom;
+    award('custom');
+    if (had) useFx.getState().pushComplete('studio', 'custom');
+  };
 
   /* ---------- lưu / xuất ---------- */
   const save = () => {
-    if (isEmpty) { say('Thêm một chi tiết cho đôi guốc trước khi lưu nha!'); return; }
+    if (isEmpty) { say('Thêm một chi tiết hoặc xoay chọn dáng cho đôi guốc trước khi lưu nha!'); return; }
     try {
-      const data = scene.paint && scene.paint.length > 2_500_000 ? { ...scene, paint: null } : scene;
-      saveStudio(data);
-      say(data.paint === scene.paint ? 'Đã lưu thiết kế trên trình duyệt của bạn.' : 'Đã lưu (lớp vẽ quá lớn nên không được lưu).');
-      sfx.success(); award('custom');
+      saveStudio(scene);
+      say('Đã lưu thiết kế 360° trên trình duyệt của bạn.');
+      sfx.success();
+      triggerStudioComplete();
     } catch {
       say('Trình duyệt đầy bộ nhớ — hãy xuất PNG để giữ thiết kế nhé.');
     }
@@ -352,52 +424,57 @@ export default function Studio() {
     const k = 2; const c = document.createElement('canvas'); c.width = STAGE_W * k; c.height = STAGE_H * k;
     const ctx = c.getContext('2d')!; ctx.scale(k, k);
     drawExportBackground(ctx);
-    ctx.save(); ctx.translate(0, 30); renderScene(ctx, scene, { paint: paintRef.current }); ctx.restore();
+    ctx.save(); ctx.translate(0, 20); renderScene(ctx, scene, { paint: paintRef.current }); ctx.restore();
     const logo = getImg('/assets/brand/logo.webp');
     if (logo) { const lw = 150; ctx.globalAlpha = 0.92; ctx.drawImage(logo, STAGE_W - lw - 28, STAGE_H - lw * (logo.naturalHeight / logo.naturalWidth) - 24, lw, lw * (logo.naturalHeight / logo.naturalWidth)); ctx.globalAlpha = 1; }
     ctx.fillStyle = '#0B2140'; ctx.font = '34px Daybreaker, serif'; ctx.fillText('Lộc Cộc Chất Riêng', 32, 58);
-    ctx.fillStyle = '#3A4E6E'; ctx.font = '600 16px "SVN-Gilroy", sans-serif'; ctx.fillText(`Thiết kế tại Mộc Studio · Gợi ý: ${total > 0 ? best.kit : 'Bộ DIY Mộc Giai Kỳ'}`, 32, 86);
-    ctx.fillStyle = '#3A4E6E'; ctx.font = '500 12px "SVN-Gilroy", sans-serif'; ctx.fillText('Mộc Giai Kỳ – Guốc Mộc Bình Dương · Website mô phỏng đồ án', 32, STAGE_H - 26);
+    ctx.fillStyle = '#3A4E6E'; ctx.font = '600 16px "SVN-Gilroy", sans-serif'; ctx.fillText(`Thiết kế tại Mộc Studio · ${SHAPES.find((s) => s.id === scene.shape)?.name} · ${ANGLE_NAMES[scene.view]}`, 32, 86);
+    ctx.fillStyle = '#3A4E6E'; ctx.font = '500 12px "SVN-Gilroy", sans-serif'; ctx.fillText('Mộc Giai Kỳ – Guốc Mộc Bình Dương', 32, STAGE_H - 26);
     c.toBlob((b) => {
       if (!b) return;
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'moc-studio-thiet-ke.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      say('Đã xuất ảnh PNG thiết kế của bạn!'); sfx.success(); award('custom');
+      say('Đã xuất ảnh PNG thiết kế của bạn!'); sfx.success(); triggerStudioComplete();
     }, 'image/png');
   };
   const doReset = () => {
     commit({ ...DEFAULT_SCENE });
-    loadPaint(null); setSelected(null); setResetOpen(false); say('Đã làm mới khung thiết kế. Bấm Hoàn tác nếu đổi ý.');
+    loadPaint(null, `${DEFAULT_SCENE.view}::`);
+    setSelected(null); setResetOpen(false);
+    say('Đã làm mới khung thiết kế. Bấm Hoàn tác nếu đổi ý.');
   };
 
   const closeTour = () => { setTour(null); setTutorialSeen(); };
-  const sortedLayers = [...scene.items].sort((a, b) => b.z - a.z);
+  const sortedLayers = [...curItems].sort((a, b) => b.z - a.z);
   const groupInfo = GROUPS.find((g) => g.id === group)!;
+  const curShapeObj = SHAPES.find((s) => s.id === scene.shape) ?? SHAPES[0];
+  const curAngleIdx = scene.view === 'quai-trong' ? -1 : ANGLE_KEYS.indexOf(scene.view);
 
   return (
     <div className="page studio-page">
       <section className="studio-head container-wide">
         <div>
-          <span className="eyebrow">Mộc Studio</span>
+          <span className="eyebrow">Mộc Studio · 360°</span>
           <h1 className="h-l">Tự tay dệt chất riêng</h1>
-          <p className="lead">Chọn dáng đế, phối quai, đính phụ kiện từ ba bộ DIY và vẽ họa tiết của riêng bạn. Thiết kế chỉ được lưu trên trình duyệt này.</p>
+          <p className="lead">Chọn dáng guốc xuồng, gót thấp hay gót cao, xoay 360° hoặc ngắm góc Quai Trong để đính phụ kiện và vẽ họa tiết mang dấu ấn riêng của bạn.</p>
         </div>
         <button className="btn btn-sm btn-ghost" onClick={() => setTour(0)}><Sparkle width={18} height={18} /> Hướng dẫn cùng Cộc</button>
       </section>
 
       <div className="studio-grid container-wide">
-        <section className="studio-stage" aria-label="Khung thiết kế guốc">
+        <section className="studio-stage" aria-label="Khung thiết kế guốc 360 độ">
           <div className="studio-toolbar" role="toolbar" aria-label="Công cụ">
             <div className="seg" role="radiogroup" aria-label="Chế độ">
               <button role="radio" aria-checked={mode === 'select'} className={mode === 'select' ? 'on' : ''} onClick={() => setMode('select')} title="Chọn & di chuyển"><Hand width={20} height={20} /><span>Chọn</span></button>
+              <button role="radio" aria-checked={mode === 'spin'} className={mode === 'spin' ? 'on' : ''} onClick={() => { setMode('spin'); if (scene.view === 'quai-trong') setView('0'); }} title="Kéo ngang để xoay 360°"><Reset width={20} height={20} /><span>Xoay 360°</span></button>
               <button role="radio" aria-checked={mode === 'brush'} className={mode === 'brush' ? 'on' : ''} onClick={() => { setMode('brush'); setTab('paint'); }} title="Cọ vẽ"><Brush width={20} height={20} /><span>Cọ</span></button>
               <button role="radio" aria-checked={mode === 'eraser'} className={mode === 'eraser' ? 'on' : ''} onClick={() => { setMode('eraser'); setTab('paint'); }} title="Tẩy"><Eraser width={20} height={20} /><span>Tẩy</span></button>
             </div>
             <div className="tool-row">
               <span className="tool-hist">
-              <button className="icon-btn" onClick={undo} disabled={!hist.undo} aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác"><Undo /></button>
-              <button className="icon-btn" onClick={redo} disabled={!hist.redo} aria-label="Làm lại (Ctrl+Y)" title="Làm lại"><Redo /></button>
-              <button className="icon-btn" onClick={() => setResetOpen(true)} aria-label="Làm mới thiết kế" title="Làm mới"><Reset /></button>
+                <button className="icon-btn" onClick={undo} disabled={!hist.undo} aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác"><Undo /></button>
+                <button className="icon-btn" onClick={redo} disabled={!hist.redo} aria-label="Làm lại (Ctrl+Y)" title="Làm lại"><Redo /></button>
+                <button className="icon-btn" onClick={() => setResetOpen(true)} aria-label="Làm mới thiết kế" title="Làm mới"><Reset /></button>
               </span>
               <button className="btn btn-sm btn-teal" onClick={save}><Save width={18} height={18} /> Lưu</button>
               <button className="btn btn-sm" onClick={exportPng}><Download width={18} height={18} /> Xuất PNG</button>
@@ -405,16 +482,71 @@ export default function Studio() {
           </div>
 
           <div className="studio-canvas-wrap" ref={wrapRef}>
+            <span className="studio-view-badge">{curShapeObj.name} · {ANGLE_NAMES[scene.view]}</span>
             <canvas
               ref={canvasRef}
               className="studio-canvas"
               style={{ cursor, height: dims.w * (view.h / view.w) }}
               onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
               role="img"
-              aria-label={`Thiết kế guốc: ${SHAPES.find((s) => s.id === scene.shape)?.name}, quai ${MATERIALS.find((m) => m.id === scene.strapMaterial)?.name}, ${scene.items.length} phụ kiện`}
+              aria-label={`Thiết kế ${curShapeObj.name} – ${ANGLE_NAMES[scene.view]}, ${curItems.length} phụ kiện`}
             />
-            <span className="mask-note">{mode === 'select' ? 'Chạm phụ kiện để chọn · kéo để di chuyển' : mode === 'brush' ? 'Cọ chỉ tô trong vùng quai & đế guốc' : 'Tẩy nét vẽ trên quai & đế'}</span>
+            <span className="mask-note">
+              {mode === 'spin'
+                ? 'Kéo ngang trên guốc để xoay 360° qua 6 góc nhìn'
+                : mode === 'select'
+                  ? 'Chạm phụ kiện để chọn · kéo để di chuyển'
+                  : mode === 'brush'
+                    ? 'Cọ tự động bám gọn trong vùng guốc & quai'
+                    : 'Tẩy nét vẽ trên góc hiện tại'}
+            </span>
             {toast && <div className="studio-toast" role="status">{toast}</div>}
+          </div>
+
+          {/* Thanh xoay 360° + Góc Quai Trong */}
+          <div className="spin-bar card" role="region" aria-label="Điều khiển góc xoay 360 độ">
+            <button
+              className={`spin-qt ${scene.view === 'quai-trong' ? 'on' : ''}`}
+              onClick={() => { setView('quai-trong'); if (mode === 'spin') setMode('select'); }}
+              aria-pressed={scene.view === 'quai-trong'}
+            >
+              <span>Quai trong</span>
+              {(scene.views['quai-trong']?.items.length || scene.views['quai-trong']?.paint) ? <i className="spin-dot" aria-hidden /> : null}
+            </button>
+            <div className="spin-angles">
+              <button className="icon-btn spin-step" onClick={() => stepAngle(-1)} aria-label="Xoay trái 60 độ" title="Xoay trái"><ArrowLeft /></button>
+              <div className="spin-pills" role="tablist" aria-label="6 góc xoay 360 độ">
+                {ANGLE_KEYS.map((k) => {
+                  const hasDecor = !!(scene.views[k]?.items.length || scene.views[k]?.paint);
+                  return (
+                    <button
+                      key={k}
+                      role="tab"
+                      aria-selected={scene.view === k}
+                      className={`spin-pill ${scene.view === k ? 'on' : ''}`}
+                      onClick={() => setView(k)}
+                      title={ANGLE_NAMES[k]}
+                    >
+                      {ANGLE_DEG[k]}
+                      {hasDecor && <i className="spin-dot" aria-hidden />}
+                    </button>
+                  );
+                })}
+              </div>
+              <button className="icon-btn spin-step" onClick={() => stepAngle(1)} aria-label="Xoay phải 60 độ" title="Xoay phải"><Arrow /></button>
+            </div>
+            {curAngleIdx >= 0 && (
+              <input
+                className="range spin-slider"
+                type="range"
+                min={0}
+                max={ANGLE_KEYS.length - 1}
+                step={1}
+                value={curAngleIdx}
+                onChange={(e) => setView(ANGLE_KEYS[Number(e.target.value)])}
+                aria-label="Thanh trượt xoay guốc 360 độ"
+              />
+            )}
           </div>
 
           {selItem && mode === 'select' && (
@@ -442,44 +574,48 @@ export default function Studio() {
 
         <aside className="studio-panel pearl-frame">
           <div className="studio-tabs" role="tablist">
-            {([['base', 'Dáng & quai'], ['acc', 'Phụ kiện'], ['paint', 'Cọ vẽ'], ['layers', `Lớp (${scene.items.length})`]] as [Tab, string][]).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); if (id === 'paint' && mode === 'select') setMode('brush'); if (id !== 'paint' && mode !== 'select') setMode('select'); }}>{label}</button>
+            {([['base', 'Dáng & quai'], ['acc', 'Phụ kiện'], ['paint', 'Cọ vẽ'], ['layers', `Lớp (${curItems.length})`]] as [Tab, string][]).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); if (id === 'paint' && (mode === 'select' || mode === 'spin')) setMode('brush'); if (id !== 'paint' && (mode === 'brush' || mode === 'eraser')) setMode('select'); }}>{label}</button>
             ))}
           </div>
 
           <div className="studio-tabpanel" role="tabpanel">
             {tab === 'base' && (
               <>
-                <h3 className="panel-h">Dáng guốc</h3>
+                <h3 className="panel-h">Chọn dáng guốc (360°)</h3>
                 <div className="opt-list">
                   {SHAPES.map((s) => (
-                    <button key={s.id} className={`opt ${scene.shape === s.id ? 'on' : ''}`} aria-pressed={scene.shape === s.id}
-                      onClick={() => { if (scene.shape === s.id) return; clipPaintToShape(s.id); const url = scene.paint ? paintRef.current!.toDataURL('image/png') : null; paintURL.current = url; update({ shape: s.id, paint: url }); sfx.clack(1); }}>
-                      <svg viewBox="100 180 820 450" aria-hidden><path d={s.side} fill="#D7AA78" /><path d={s.top} fill="#F1D6B0" /><path d={s.strap} fill="#ED2E8F" /></svg>
-                      <span><strong>{s.name}</strong>{s.id === 'got-vuong' && <em> (mẫu bộ DIY)</em>}<small>{s.note}</small></span>
+                    <button key={s.id} className={`opt shape-opt ${scene.shape === s.id ? 'on' : ''}`} aria-pressed={scene.shape === s.id}
+                      onClick={() => pickShape(s.id)}>
+                      <img src={s.thumb} alt={`Góc bên hông ${s.name}`} className="shape-thumb" />
+                      <span><strong>{s.name}</strong><small>{s.note}</small></span>
                     </button>
                   ))}
                 </div>
-                <h3 className="panel-h">Màu quai</h3>
+                <p className="hint">Chọn dáng guốc để xoay 360° qua 6 góc thực tế, hoặc bấm nút <strong>“Quai trong”</strong> để trang trí cận cảnh mặt quai trong suốt.</p>
+
+                <h3 className="panel-h">Sắc quai (góc Quai Trong)</h3>
                 <div className="swatches">
                   {STRAP_COLORS.map((c) => (
-                    <button key={c.hex} className={`sw ${scene.strapColor === c.hex ? 'on' : ''}`} style={{ background: c.hex }} aria-label={c.name} aria-pressed={scene.strapColor === c.hex} title={c.name} onClick={() => update({ strapColor: c.hex })} />
+                    <button
+                      key={c.hex}
+                      className={`sw ${c.hex === 'none' ? 'sw-none' : ''} ${scene.strapColor === c.hex ? 'on' : ''}`}
+                      style={c.hex !== 'none' ? { background: c.hex } : undefined}
+                      aria-label={c.name}
+                      aria-pressed={scene.strapColor === c.hex}
+                      title={c.name}
+                      onClick={() => { update({ strapColor: c.hex, view: 'quai-trong' }); sfx.pop(); }}
+                    />
                   ))}
                 </div>
-                <h3 className="panel-h">Chất liệu quai</h3>
+
+                <h3 className="panel-h">Chất liệu phủ quai</h3>
                 <div className="mat-list">
                   {MATERIALS.map((m) => (
-                    <button key={m.id} className={`mat ${scene.strapMaterial === m.id ? 'on' : ''}`} aria-pressed={scene.strapMaterial === m.id} onClick={() => update({ strapMaterial: m.id })}>
-                      <span className={`mat-sw mat-${m.id.startsWith('denim') ? 'denim' : m.id}`} style={m.tex ? { backgroundImage: `url(${m.tex})`, backgroundColor: scene.strapColor } : { backgroundColor: scene.strapColor }} />
+                    <button key={m.id} className={`mat ${scene.strapMaterial === m.id ? 'on' : ''}`} aria-pressed={scene.strapMaterial === m.id} onClick={() => { update({ strapMaterial: m.id, view: 'quai-trong' }); sfx.pop(); }}>
+                      <span className={`mat-sw mat-${m.id.startsWith('denim') ? 'denim' : m.id}`} style={m.tex ? { backgroundImage: `url(${m.tex})`, backgroundColor: scene.strapColor === 'none' ? '#F6B3D5' : scene.strapColor } : { backgroundColor: scene.strapColor === 'none' ? '#E6FAF9' : scene.strapColor }} />
                       {m.name}
                     </button>
-                  ))}
-                </div>
-                {scene.strapMaterial.startsWith('denim') && <p className="hint">Denim giữ màu vải gốc; màu quai dùng cho lòng quai.</p>}
-                <h3 className="panel-h">Lớp phủ đế gỗ</h3>
-                <div className="chips">
-                  {SOLE_FINISHES.map((f) => (
-                    <button key={f.id} className={`chip ${scene.sole === f.id ? 'chip-navy' : ''}`} aria-pressed={scene.sole === f.id} title={f.note} onClick={() => update({ sole: f.id })}>{f.name}</button>
                   ))}
                 </div>
               </>
@@ -538,18 +674,18 @@ export default function Studio() {
                 )}
                 <h3 className="panel-h">Cỡ nét: {brushSize}px</h3>
                 <input className="range" type="range" min={3} max={48} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} aria-label="Cỡ nét cọ" />
-                <p className="hint">Vùng tô được giới hạn trong quai và đế guốc — vẽ tràn ra ngoài cũng không sao.</p>
-                <button className="btn btn-sm btn-ghost" disabled={!scene.paint}
-                  onClick={() => { const c = paintRef.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); paintURL.current = null; update({ paint: null, paintGroups: {} }); setTick((t) => t + 1); }}>
-                  <Trash width={18} height={18} /> Xoá toàn bộ nét vẽ
+                <p className="hint">Vùng tô tự động giới hạn trong hình dáng đôi guốc ở góc hiện tại.</p>
+                <button className="btn btn-sm btn-ghost" disabled={!curView.paint}
+                  onClick={() => { const c = paintRef.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); paintKeyRef.current = `${scene.view}::`; patchView({ paint: null }); setTick((t) => t + 1); }}>
+                  <Trash width={18} height={18} /> Xoá nét vẽ góc này
                 </button>
               </>
             )}
 
             {tab === 'layers' && (
               <>
-                <h3 className="panel-h"><Layers width={18} height={18} /> Thứ tự lớp</h3>
-                {sortedLayers.length === 0 && <p className="hint">Chưa có phụ kiện nào. Ghé tab “Phụ kiện” để thêm nha!</p>}
+                <h3 className="panel-h"><Layers width={18} height={18} /> Thứ tự lớp ({ANGLE_DEG[scene.view]})</h3>
+                {sortedLayers.length === 0 && <p className="hint">Chưa có phụ kiện nào ở góc này. Ghé tab “Phụ kiện” để thêm nha!</p>}
                 <ol className="layer-list">
                   {sortedLayers.map((it, i) => {
                     const d = accessoryByKey(it.kind);
@@ -563,7 +699,7 @@ export default function Studio() {
                     );
                   })}
                 </ol>
-                <p className="hint">Lớp vẽ tay luôn nằm dưới phụ kiện, trên quai và đế. Phím tắt: Delete xoá, Ctrl+Z hoàn tác, Ctrl+Y làm lại, mũi tên để nhích.</p>
+                <p className="hint">Phím tắt: Delete xoá, Ctrl+Z hoàn tác, Ctrl+Y làm lại, mũi tên để nhích.</p>
               </>
             )}
           </div>
@@ -589,7 +725,7 @@ export default function Studio() {
             ) : (
               <>
                 <h2 className="h-m">Thêm phụ kiện để Cộc gợi ý bộ DIY hợp gu nha!</h2>
-                <p className="muted">Chọn chất liệu quai hoặc thêm vài phụ kiện Denim, Bedazzled, Coquette — Cộc sẽ tìm bộ kit hợp với thiết kế của bạn.</p>
+                <p className="muted">Chọn dáng guốc, xoay 360° rồi thêm vài phụ kiện Denim, Bedazzled, Coquette — Cộc sẽ tìm bộ kit hợp với thiết kế của bạn.</p>
                 <Link to={ROUTES.shop} className="btn btn-ghost">Xem ba bộ DIY</Link>
               </>
             )}
@@ -610,7 +746,7 @@ export default function Studio() {
                 <button className="btn btn-sm btn-ghost" onClick={closeTour}>Bỏ qua</button>
                 {tour > 0 && <button className="btn btn-sm btn-ghost" onClick={() => setTour(tour - 1)}>Quay lại</button>}
                 {tour < TUTORIAL.length - 1
-                  ? <button className="btn btn-sm" autoFocus onClick={() => { setTour(tour + 1); setTab((['base', 'acc', 'paint', 'base'] as Tab[])[tour + 1]); sfx.pop(); }}>Tiếp theo</button>
+                  ? <button className="btn btn-sm" autoFocus onClick={() => { setTour(tour + 1); setTab((['base', 'base', 'acc', 'paint'] as Tab[])[tour + 1]); sfx.pop(); }}>Tiếp theo</button>
                   : <button className="btn btn-sm btn-teal" autoFocus onClick={() => { closeTour(); setTab('base'); sfx.clack(); }}>Bắt đầu sáng tạo</button>}
               </div>
             </div>
@@ -622,7 +758,7 @@ export default function Studio() {
         <div className="reset-modal">
           <Mascot who="coc" height={120} />
           <h3 className="h-m">Làm mới thiết kế?</h3>
-          <p className="muted">Toàn bộ phụ kiện và nét vẽ trên khung sẽ được xoá. Bạn vẫn có thể bấm Hoàn tác ngay sau đó.</p>
+          <p className="muted">Toàn bộ phụ kiện và nét vẽ trên mọi góc sẽ được xoá. Bạn vẫn có thể bấm Hoàn tác ngay sau đó.</p>
           <div className="tour-actions">
             <button className="btn btn-ghost" onClick={() => setResetOpen(false)}>Giữ lại</button>
             <button className="btn" onClick={doReset}>Làm mới</button>
