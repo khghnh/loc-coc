@@ -26,7 +26,7 @@ const CARE = [
 export default function ProductPage() {
   const { slug = '' } = useParams();
   const p = productBySlug(slug);
-  usePageMeta(p ? p.name : 'Không tìm thấy sản phẩm', p ? `${p.name} – ${p.style}. ${p.mood} Giá ${vnd(p.price)}/bộ (mô phỏng).` : 'Sản phẩm không tồn tại trong Cửa Hàng Mộc.');
+  usePageMeta(p ? p.name : 'Không tìm thấy sản phẩm', p ? `${p.name} – ${p.style}. ${p.mood} Giá ${vnd(p.price)}/bộ.` : 'Sản phẩm không tồn tại trong Cửa Hàng Mộc.');
   const addToCart = useApp((s) => s.addToCart);
   const show = useGuide((s) => s.show);
   const navigate = useNavigate();
@@ -93,7 +93,7 @@ export default function ProductPage() {
             <p className="lead">{p.description}</p>
             <div className={`buy-box pearl-frame ${warn && !size ? 'warn' : ''}`}>
               <SizeChoice value={size} onChange={(s) => { setSize(s); setWarn(false); }} />
-              <a href="#size-guide" className="size-link">Xem bảng size minh họa</a>
+              <a href="#size-guide" className="size-link">Xem hướng dẫn chọn size</a>
               <div className="buy-row">
                 <QtyStepper value={qty} onChange={setQty} />
                 <span className="buy-total">Tạm tính: <strong>{vnd(p.price * qty)}</strong></span>
@@ -103,7 +103,6 @@ export default function ProductPage() {
                 <button className="btn btn-teal" onClick={() => add(false)}><Bag width={18} /> Thêm vào giỏ</button>
                 <button className="btn" onClick={() => add(true)}>Mua ngay</button>
               </div>
-              <p className="hint">Mua sắm mô phỏng — không phát sinh thanh toán thật.</p>
             </div>
             <button className="unbox-cta" onClick={() => { sfx.pop(); setUnbox(true); }}>
               <Mascot who="coc" height={80} />
@@ -151,8 +150,8 @@ export default function ProductPage() {
         <div className="product-two">
           <section className="product-sec" id="size-guide">
             <span className="eyebrow">Hướng dẫn chọn size</span>
-            <h2 className="h-m">Bảng size minh họa – chưa phải bảng size chính thức</h2>
-            <p className="muted">Đo chiều dài bàn chân từ gót đến đầu ngón dài nhất. Bảng dưới đây chỉ mang tính minh họa cho trải nghiệm mô phỏng.</p>
+            <h2 className="h-m">Bảng quy đổi kích cỡ chân</h2>
+            <p className="muted">Đo chiều dài bàn chân từ gót đến đầu ngón dài nhất để chọn cỡ guốc vừa vặn nhất.</p>
             <table className="size-table">
               <thead><tr><th>Size</th><th>Chiều dài bàn chân (cm)</th></tr></thead>
               <tbody>{SIZE_GUIDE_ILLUSTRATIVE.map((r) => (<tr key={r.size} className={size === r.size ? 'on' : ''}><td>{r.size}</td><td>{r.foot}</td></tr>))}</tbody>

@@ -1,9 +1,14 @@
 /* ===== Cửa Hàng Mộc ===== */
 .section-soft { background: linear-gradient(180deg, var(--teal-50), var(--paper)); }
 .shop-hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
-.shop-hero-art { position: relative; }
-.shop-hero-art > img, .shop-hero-art > .ph { width: 100%; border-radius: var(--radius-l); box-shadow: var(--shadow-l); aspect-ratio: 4 / 3; object-fit: cover; }
-.shop-hero-coc { position: absolute; left: -40px; bottom: -30px; filter: drop-shadow(0 12px 18px rgba(11,33,64,.25)); animation: floatY 4s ease-in-out infinite; }
+.shop-hero-copy { display: grid; gap: 4px; align-content: start; }
+.shop-hero-mascot-row { display: flex; align-items: flex-end; gap: 14px; margin-top: 18px; }
+.shop-hero-coc-inline { flex: none; filter: drop-shadow(0 10px 14px rgba(11,33,64,.18)); }
+.shop-hero-bubble { font-size: 14px; max-width: 340px; margin-bottom: 12px; }
+.shop-hero-bubble::before { left: -10px; bottom: 10px; }
+.shop-hero-bubble::after { left: -20px; bottom: 0; }
+.shop-hero-art { position: relative; padding: 10px; }
+.shop-hero-art > img, .shop-hero-art > .ph { width: 100%; border-radius: calc(var(--radius-l) - 8px); aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 
 .kit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
 .kit-card { --accent: var(--pink); display: flex; flex-direction: column; background: #fff; border-radius: var(--radius-l); overflow: hidden; box-shadow: var(--shadow-s); transition: transform .35s var(--ease-out), box-shadow .35s; border-top: 6px solid var(--accent); }
@@ -224,7 +229,7 @@ textarea.input { resize: vertical; font: inherit; }
   .shop-hero-grid, .product-grid, .product-two, .cart-grid, .checkout-grid, .confirm-grid { grid-template-columns: 1fr; }
   .product-two { gap: 0; }
   .gallery, .summary { position: static; }
-  .shop-hero-coc { left: auto; right: -10px; height: 150px !important; }
+  .shop-hero-mascot-row { margin-top: 12px; }
 }
 @media (max-width: 640px) {
   .kit-grid, .others { grid-template-columns: 1fr; }

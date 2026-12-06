@@ -5,28 +5,20 @@ import './info.css';
 const DOCS = [
   { t: 'WEBSITE – Kế hoạch website Mộc Giai Kỳ', d: 'Cấu trúc trang, lời thoại mascot, cơ chế Hộ Chiếu Dấu Mộc, triển lãm và cửa hàng.' },
   { t: 'Brand Guideline Mộc Giai Kỳ', d: 'Logo, bảng màu (#ED2E8F, #E95DA2, #3FD1CD, #0B2140, #B7FDD5, #F5F5F5), font chữ, mascot.' },
-  { t: 'GIA\'S – Guốc Mộc Bình Dương (deck chiến lược)', d: 'Key Visual, Big Idea, insight, bảng PESO và lộ trình 2027–2029, tư liệu làng nghề.' },
-  { t: 'Masterplan – Tổng content', d: 'Danh sách nội dung, chuỗi Lộc Cộc Kể Chuyện #1–#11, trạng thái các hạng mục.' },
+  { t: 'MASTERPLAN UPDATE (2027–2029)', d: 'Big Idea, Key Message, Slogan, Customer Insight và định hướng chiến lược truyền thông 3 năm.' },
+  { t: 'Masterplan – Tổng content', d: 'Danh sách nội dung, chuỗi Lộc Cộc Kể Chuyện, TVC Lộc Cộc Chất Riêng và Phóng sự Guốc Mộc.' },
   { t: 'Caption Facebook / Instagram', d: 'Văn bản đã duyệt cho đại sứ, Unitour, workshop, cuộc thi, triển lãm, pop-up, Bộ DIY.' },
-  { t: 'Bộ DIY', d: 'Thành phần và hình ảnh ba bộ DIY Denim, Bedazzled, Coquette.' },
-  { t: 'Tư liệu hình ảnh trong thư mục Drive của nhóm', d: 'Poster, ảnh runway, KOL, timeline, tác phẩm Top 10.' },
+  { t: 'Bộ DIY & Lookbook Mộc Giai Kỳ', d: 'Thành phần ba bộ DIY Denim, Bedazzled, Coquette, Lookbook 26 trang và tạp chí Collab Kilomet109.' },
+  { t: 'Thư viện hình ảnh PIC & phối cảnh 3D phòng triển lãm', d: 'Poster hoạt động, ảnh runway, KOL, 8 góc không gian triển lãm, bộ ảnh guốc 360° và tác phẩm Top 10.' },
 ];
 const MISSING = [
-  'Tám ảnh render 3D phối cảnh triển lãm Mộc Giao Thời (6 góc tường, sàn, trần) — đang dùng ảnh tạm mang tính tượng trưng.',
-  'File 3D (GLB) của guốc / không gian triển lãm.',
-  'Video Brand Film (đang dời lịch).',
-  'Video phóng sự “Dấu Mộc Thời Gian”.',
-  'Âm thanh gốc: tiếng guốc thật và giọng mascot — hiện dùng âm thanh tổng hợp bằng Web Audio.',
-  'Bộ ảnh Lookbook Guốc Mộc (5 bộ sưu tập).',
-  'Poster Mega Sale 11.11.',
-  'Bảng size chính thức — hiện dùng bảng size minh hoạ.',
+  'Âm thanh thu âm gốc: tiếng guốc thật và giọng lồng tiếng mascot — hiện dùng âm thanh tổng hợp bằng Web Audio.',
   'Câu chuyện chi tiết của tác phẩm Top 04–10.',
-  'Ảnh tách nền (PNG trong suốt) của từng phụ kiện trong bộ kit và ảnh hộp đóng gói.',
-  'Hồ sơ mascot chính thức (tính cách, tiểu sử Lộc & Cộc).',
+  'Ảnh tách nền của từng phụ kiện lẻ trong bộ kit và ảnh hộp đóng gói.',
 ];
 
 export default function Sources() {
-  usePageMeta('Nguồn tư liệu & dự án', 'Nguồn tư liệu, thông tin dự án và danh sách tài nguyên đang chờ bổ sung của website Mộc Giai Kỳ.');
+  usePageMeta('Nguồn tư liệu & dự án', 'Nguồn tư liệu và thông tin dự án Mộc Giai Kỳ.');
   return (
     <div>
       <section className="page-hero">
@@ -34,7 +26,6 @@ export default function Sources() {
           <span className="eyebrow">Nguồn tư liệu & dự án</span>
           <h1 className="h-xl">Từ tư liệu đến trải nghiệm</h1>
           <p className="lead">{BRAND.project}</p>
-          <p className="sim-note">{BRAND.simNotice}</p>
         </div>
       </section>
       <section className="section" style={{ paddingTop: 40 }}>

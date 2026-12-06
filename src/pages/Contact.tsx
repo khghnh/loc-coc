@@ -32,7 +32,6 @@ export default function Contact() {
             <div className="card" style={{ padding: 26 }}>
               <h2 className="h-m">Về dự án</h2>
               <p>{BRAND.project}</p>
-              <p className="sim-note">{BRAND.simNotice}</p>
             </div>
           </div>
         </div>

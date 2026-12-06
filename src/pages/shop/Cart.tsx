@@ -13,7 +13,7 @@ import { QtyStepper } from './SizePicker';
 import './shop.css';
 
 export default function Cart() {
-  usePageMeta('Giỏ hàng', 'Giỏ hàng mô phỏng của Cửa Hàng Mộc – Bộ DIY Làm Guốc Tại Nhà.');
+  usePageMeta('Giỏ hàng', 'Giỏ hàng của Cửa Hàng Mộc – Bộ DIY Làm Guốc Tại Nhà.');
   const cart = useApp((s) => s.cart);
   const setQty = useApp((s) => s.setQty);
   const removeItem = useApp((s) => s.removeItem);
@@ -35,7 +35,7 @@ export default function Cart() {
   return (
     <div className="page cart-page">
       <div className="container">
-        <span className="eyebrow">Giỏ hàng mô phỏng</span>
+        <span className="eyebrow">Giỏ hàng</span>
         <h1 className="h-l" style={{ margin: '10px 0 26px' }}>Giỏ hàng của bạn <small className="muted cart-count">({cartCount(cart)} bộ)</small></h1>
         <div className="cart-grid">
           <ul className="cart-lines">
@@ -58,12 +58,11 @@ export default function Cart() {
             <h2 className="h-m">Tóm tắt</h2>
             <dl>
               <div><dt>Tạm tính</dt><dd>{vnd(total)}</dd></div>
-              <div><dt>Phí vận chuyển</dt><dd>Minh họa · 0 VNĐ</dd></div>
+              <div><dt>Phí vận chuyển</dt><dd>Miễn phí · 0 VNĐ</dd></div>
               <div className="sum-total"><dt>Tổng cộng</dt><dd>{vnd(total)}</dd></div>
             </dl>
-            <button className="btn btn-lg" onClick={() => { sfx.clack(); go(ROUTES.checkout); }}>Thanh toán mô phỏng <Arrow width={18} /></button>
+            <button className="btn btn-lg" onClick={() => { sfx.clack(); go(ROUTES.checkout); }}>Tiến hành thanh toán <Arrow width={18} /></button>
             <Link to={ROUTES.shop} className="btn btn-ghost"><ArrowLeft width={18} /> Tiếp tục mua sắm</Link>
-            <p className="hint">Giỏ hàng chỉ lưu trên trình duyệt của bạn. Không có giao dịch thật.</p>
           </aside>
         </div>
       </div>

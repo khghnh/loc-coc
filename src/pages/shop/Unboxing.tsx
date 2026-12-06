@@ -127,7 +127,7 @@ export function Unboxing({ product, onClose }: { product: Product; onClose: () =
           </div>
         ) : (
           <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
-            {phase === 'landed' ? `${items.length} thành phần trong ${product.name}. Chạm vào món bất kỳ để xem chi tiết.` : 'Hộp quà minh hoạ — hình hộp thật sẽ được bổ sung sau.'}
+            {phase === 'landed' ? `${items.length} thành phần trong ${product.name}. Chạm vào món bất kỳ để xem chi tiết.` : `Chạm vào hộp quà để mở hộp ${product.name} cùng Cộc nha!`}
           </p>
         )}
       </div>

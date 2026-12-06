@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useApp, STAMP_IDS, stampCount, WALL_IDS, YEARS, type StampId } from '../state/store';
 import { STAMPS, ROUTES } from '../data/site';
 import { usePageMeta } from '../lib/seo';
@@ -6,7 +6,7 @@ import { useSilkNavigate, useGuide } from '../state/guide';
 import { StampArt } from '../components/StampArt';
 import { Mascot } from '../components/Mascot';
 import { Modal } from '../components/Modal';
-import { Check, Download, Reset } from '../components/Icons';
+import { Check, Download, Lotus, Reset, Sparkle } from '../components/Icons';
 import { sfx } from '../lib/sound';
 import './passport.css';
 
@@ -17,15 +17,12 @@ async function drawCertificate(name: string, stamps: Partial<Record<StampId, num
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   try { await Promise.all([document.fonts.load('80px Daybreaker'), document.fonts.load('600 30px "SVN-Gilroy"'), document.fonts.load('800 30px "SVN-Gilroy"')]); } catch { /* dùng font dự phòng */ }
-  // nền
   const bg = x.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#FDEEF6'); bg.addColorStop(.45, '#F5F5F5'); bg.addColorStop(1, '#E6FAF9');
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
   try { const m = await loadImg('/assets/kv/bg-silk.webp'); x.globalAlpha = .18; x.drawImage(m, 0, H - 520, W, 520); x.globalAlpha = 1; } catch { /* bỏ qua */ }
-  // khung
   x.strokeStyle = '#ED2E8F'; x.lineWidth = 6; x.strokeRect(50, 50, W - 100, H - 100);
   x.strokeStyle = '#3FD1CD'; x.lineWidth = 2; x.strokeRect(70, 70, W - 140, H - 140);
-  // dải lụa
   x.strokeStyle = '#3FD1CD'; x.lineWidth = 26; x.lineCap = 'round'; x.globalAlpha = .55;
   x.beginPath(); x.moveTo(80, 980); x.bezierCurveTo(500, 860, 900, 1100, 1680, 900); x.stroke(); x.globalAlpha = 1;
   try { const logo = await loadImg('/assets/brand/logo.png'); const lw = 300; x.drawImage(logo, W / 2 - lw / 2, 110, lw, lw * logo.height / logo.width); } catch { /* bỏ qua */ }
@@ -37,7 +34,6 @@ async function drawCertificate(name: string, stamps: Partial<Record<StampId, num
   x.fillStyle = '#3A4E6E'; x.font = '600 28px "SVN-Gilroy", sans-serif';
   x.fillText('đã hoàn thành sáu dấu ấn trên hành trình khám phá guốc mộc Bình Dương cùng Lộc & Cộc —', W / 2, 660);
   x.fillText('để mỗi tiếng “lộc cộc” tiếp tục vang lên trong nhịp sống hôm nay.', W / 2, 700);
-  // 6 dấu
   STAMP_IDS.forEach((id, i) => {
     const cx = 290 + i * 235, cy = 840, on = !!stamps[id];
     const col = on ? (['lang-nghe', 'custom', 'mua-diy'].includes(id) ? '#ED2E8F' : '#14A6A2') : '#B9C2CF';
@@ -55,13 +51,15 @@ async function drawCertificate(name: string, stamps: Partial<Record<StampId, num
   x.fillStyle = '#3A4E6E'; x.font = '600 24px "SVN-Gilroy", sans-serif';
   x.fillText(`Ngày ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · Guốc Mộc Giai Kỳ – Lộc Cộc Chất Riêng`, W / 2, 1040);
   x.font = '500 19px "SVN-Gilroy", sans-serif'; x.fillStyle = '#6A7B95';
-  x.fillText('Chứng nhận trải nghiệm trên website mô phỏng – Đồ án học phần Chiến lược Quảng Cáo, Khoa QHCC & Truyền thông, Trường Đại học Văn Lang.', W / 2, 1110);
+  x.fillText('Mộc Giai Kỳ – Guốc Mộc Bình Dương · Dệt Gấm Trên Mộc – Lộc Cộc Chất Riêng', W / 2, 1110);
   try {
     const [l, k] = await Promise.all([loadImg('/assets/mascot/loc.webp'), loadImg('/assets/mascot/coc.webp')]);
     const h = 330; x.drawImage(l, 92, H - 92 - h, h * l.width / l.height, h); x.drawImage(k, W - 92 - h * k.width / k.height, H - 92 - h, h * k.width / k.height, h);
   } catch { /* bỏ qua */ }
   return c;
 }
+
+const CONFETTI_COLORS = ['#ED2E8F', '#3FD1CD', '#B7FDD5', '#E95DA2', '#0B2140'];
 
 export default function Passport() {
   usePageMeta('Hộ Chiếu Dấu Mộc', 'Hộ Chiếu Dấu Mộc – Mỗi bước chân, một dấu ấn. Thu thập sáu dấu Mộc qua các trải nghiệm trên website để nhận chứng nhận Người tiếp nối dấu Mộc.');
@@ -74,16 +72,35 @@ export default function Passport() {
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [certUrl, setCertUrl] = useState<string | null>(null);
+  const [certOpen, setCertOpen] = useState(false);
+  const [celebrateTick, setCelebrateTick] = useState(0);
   const n = stampCount(stamps);
   const done = n === 6;
 
-  const download = async () => {
+  const generateAndShow = async (e?: FormEvent) => {
+    e?.preventDefault();
     setBusy(true);
     try {
       const c = await drawCertificate(name, stamps);
-      const a = document.createElement('a'); a.download = 'chung-nhan-nguoi-tiep-noi-dau-moc.png'; a.href = c.toDataURL('image/png'); a.click();
-      sfx.success();
-    } finally { setBusy(false); }
+      const url = c.toDataURL('image/png');
+      setCertUrl(url);
+      setCertOpen(true);
+      setCelebrateTick((t) => t + 1);
+      sfx.stamp();
+      setTimeout(() => sfx.success(), 280);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const download = () => {
+    if (!certUrl) return;
+    const a = document.createElement('a');
+    a.download = 'chung-nhan-nguoi-tiep-noi-dau-moc.png';
+    a.href = certUrl;
+    a.click();
+    sfx.success();
   };
 
   return (
@@ -137,11 +154,11 @@ export default function Passport() {
               <h2 className="h-l">NGƯỜI TIẾP NỐI DẤU MỘC</h2>
               {done ? (
                 <>
-                  <p>Chúc mừng! Bạn đã thu thập đủ 6/6 dấu Mộc. Nhập tên (không bắt buộc, chỉ dùng để in lên ảnh, không lưu lại) và tải chứng nhận PNG.</p>
-                  <div className="pp-form">
-                    <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Tên hiển thị trên chứng nhận" aria-label="Tên hiển thị trên chứng nhận" />
-                    <button className="btn" onClick={download} disabled={busy}><Download width={18} /> {busy ? 'Đang tạo…' : 'Tải chứng nhận PNG'}</button>
-                  </div>
+                  <p>Chúc mừng! Bạn đã thu thập đủ 6/6 dấu Mộc. Nhập tên của bạn để mở ngay giấy chứng nhận vinh danh cùng Lộc & Cộc!</p>
+                  <form className="pp-form" onSubmit={generateAndShow}>
+                    <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Nhập tên hiển thị trên chứng nhận" aria-label="Tên hiển thị trên chứng nhận" />
+                    <button type="submit" className="btn" disabled={busy}><Sparkle width={18} /> {busy ? 'Đang tạo…' : 'Nhận chứng nhận'}</button>
+                  </form>
                 </>
               ) : (
                 <p>Hoàn thành đủ 6 dấu để mở khoá chứng nhận. Bạn còn {6 - n} dấu nữa thôi!</p>
@@ -154,6 +171,45 @@ export default function Passport() {
           </div>
         </div>
       </section>
+
+      {/* Popup giấy chứng nhận 80% màn hình + hiệu ứng chúc mừng */}
+      <Modal open={certOpen && !!certUrl} onClose={() => setCertOpen(false)} label="Chứng nhận Người tiếp nối dấu Mộc" wide className="cert-modal">
+        <div className="cert-popup" key={celebrateTick}>
+          <div className="cert-confetti" aria-hidden>
+            {Array.from({ length: 24 }).map((_, i) => (
+              <span
+                key={i}
+                className="conf-piece"
+                style={{
+                  ['--i' as string]: i,
+                  ['--left' as string]: `${(i * 4.2 + 2) % 98}%`,
+                  ['--delay' as string]: `${(i % 7) * 0.12}s`,
+                  ['--col' as string]: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+                }}
+              />
+            ))}
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Lotus key={`l-${i}`} className="conf-lotus" style={{ ['--i' as string]: i }} />
+            ))}
+          </div>
+
+          <header className="cert-popup-head">
+            <span className="eyebrow">Chúc mừng hoàn thành 6/6 dấu Mộc!</span>
+            <h2 className="h-l">Chứng nhận Người Tiếp Nối Dấu Mộc</h2>
+          </header>
+
+          {certUrl && (
+            <div className="cert-frame">
+              <img src={certUrl} alt={`Chứng nhận Người tiếp nối dấu Mộc của ${name.trim() || 'Bạn đồng hành của Mộc'}`} />
+            </div>
+          )}
+
+          <div className="cert-popup-actions">
+            <button className="btn btn-lg" onClick={download}><Download width={20} /> Tải chứng nhận PNG</button>
+            <button className="btn btn-lg btn-ghost" onClick={() => { setCertOpen(false); go(ROUTES.home); }}>Trở về trang chủ</button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal open={confirm} onClose={() => setConfirm(false)} label="Xác nhận đặt lại hành trình">
         <div style={{ textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center' }}>

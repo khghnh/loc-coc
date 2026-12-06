@@ -12,15 +12,15 @@ import './shop.css';
 const THANKS = 'Cảm ơn bạn đã cùng Cộc dệt nên chất riêng. Hẹn gặp đôi guốc mang dấu ấn của bạn nha!';
 
 export default function Confirm() {
-  usePageMeta('Xác nhận đơn hàng', 'Xác nhận đơn hàng mô phỏng – không có giao dịch thật.');
+  usePageMeta('Xác nhận đơn hàng', 'Xác nhận đơn hàng Bộ DIY Làm Guốc Tại Nhà – Mộc Giai Kỳ.');
   const order = useApp((s) => s.lastOrder);
 
   if (!order) {
     return (
       <div className="page shop-empty container">
         <Mascot who="coc" height={200} />
-        <h1 className="h-l">Chưa có đơn hàng demo nào</h1>
-        <p className="lead">Hoàn tất một đơn mô phỏng ở Cửa Hàng Mộc để nhận dấu “Trải nghiệm mua DIY” nha.</p>
+        <h1 className="h-l">Chưa có đơn hàng nào</h1>
+        <p className="lead">Hoàn tất một đơn hàng ở Cửa Hàng Mộc để nhận dấu “Trải nghiệm mua DIY” nha.</p>
         <Link to={ROUTES.shop} className="btn">Đến Cửa Hàng Mộc</Link>
       </div>
     );
@@ -37,9 +37,9 @@ export default function Confirm() {
         </div>
 
         <div className="confirm-card pearl-frame">
-          <span className="eyebrow">Đặt hàng thành công (mô phỏng)</span>
+          <span className="eyebrow">Đặt hàng thành công</span>
           <h1 className="h-l">Xác nhận đơn hàng</h1>
-          <p className="order-code">Mã đơn demo: <strong>{order.code}</strong></p>
+          <p className="order-code">Mã đơn hàng: <strong>{order.code}</strong></p>
           <p className="muted" style={{ margin: 0 }}>Tạo lúc {date} · {order.payment}</p>
           <ul className="sum-lines">
             {order.lines.map((l) => {
@@ -54,13 +54,9 @@ export default function Confirm() {
             })}
           </ul>
           <dl><div className="sum-total"><dt>Tổng cộng</dt><dd>{vnd(order.total)}</dd></div></dl>
-          <div className="sim-warning">
-            <strong>Không có giao dịch thật.</strong>
-            <span>Đây là đơn hàng mô phỏng phục vụ đồ án. Không có khoản thanh toán nào được thực hiện, không có hàng hoá được giao và không có thông tin người nhận nào được lưu hay gửi đi.</span>
-          </div>
           <div className="confirm-actions">
-            <Link to={ROUTES.passport} className="btn btn-teal">Xem Hộ Chiếu Dấu Mộc</Link>
-            <Link to={ROUTES.studio} className="btn btn-ghost">Thiết kế tiếp ở Mộc Studio</Link>
+            <Link to={ROUTES.passport} className="btn btn-teal">Mở Hộ Chiếu Dấu Mộc</Link>
+            <Link to={ROUTES.home} className="btn btn-ghost">Trở về trang chủ</Link>
             <Link to={ROUTES.shop} className="btn btn-ghost">Về Cửa Hàng Mộc</Link>
           </div>
         </div>

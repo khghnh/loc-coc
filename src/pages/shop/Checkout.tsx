@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { productById } from '../../data/products';
 import { ROUTES } from '../../data/site';
-import { useApp, type OrderLine } from '../../state/store';
+import { useApp, useFx, type OrderLine } from '../../state/store';
 import { usePageMeta } from '../../lib/seo';
 import { vnd, demoOrderCode } from '../../lib/format';
 import { sfx } from '../../lib/sound';
@@ -12,17 +12,17 @@ import { ArrowLeft } from '../../components/Icons';
 import './shop.css';
 
 const PAYMENTS = [
-  { id: 'cod', label: 'Thanh toán khi nhận hàng (minh họa)', note: 'Không thu tiền thật.' },
-  { id: 'transfer', label: 'Chuyển khoản (minh họa)', note: 'Không hiển thị và không yêu cầu thông tin tài khoản ngân hàng.' },
-  { id: 'wallet', label: 'Ví điện tử (minh họa)', note: 'Không kết nối ví hay cổng thanh toán nào.' },
+  { id: 'cod', label: 'Thanh toán khi nhận hàng (COD)', note: 'Kiểm tra bộ DIY và thanh toán trực tiếp khi nhận.' },
+  { id: 'transfer', label: 'Chuyển khoản ngân hàng', note: 'Xác nhận đơn hàng nhanh chóng.' },
+  { id: 'wallet', label: 'Ví điện tử', note: 'Tiện lợi qua ví điện tử phổ biến.' },
 ];
 
 /**
- * Thanh toán MÔ PHỎNG. Thông tin người nhận chỉ nằm trong state của component này,
+ * Thông tin người nhận chỉ nằm trong state của component này,
  * không lưu localStorage, không gửi đi đâu, mất ngay khi rời trang.
  */
 export default function Checkout() {
-  usePageMeta('Thanh toán mô phỏng', 'Thanh toán mô phỏng – không có giao dịch thật, không thu thập dữ liệu người dùng.');
+  usePageMeta('Thanh toán', 'Hoàn tất đơn hàng Bộ DIY Làm Guốc Tại Nhà – Mộc Giai Kỳ.');
   const cart = useApp((s) => s.cart);
   const placeOrder = useApp((s) => s.placeOrder);
   const navigate = useNavigate();
@@ -35,9 +35,9 @@ export default function Checkout() {
   const total = lines.reduce((n, { c, p }) => n + c.qty * (p?.price ?? 0), 0);
 
   const errors = {
-    name: form.name.trim().length < 2 ? 'Nhập họ tên (tối thiểu 2 ký tự, có thể dùng tên minh họa).' : '',
-    phone: !/^0\d{9}$/.test(form.phone.replace(/\s/g, '')) ? 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 (có thể dùng số minh họa như 0900000000).' : '',
-    address: form.address.trim().length < 6 ? 'Nhập địa chỉ minh họa (tối thiểu 6 ký tự).' : '',
+    name: form.name.trim().length < 2 ? 'Vui lòng nhập họ tên (tối thiểu 2 ký tự).' : '',
+    phone: !/^0\d{9}$/.test(form.phone.replace(/\s/g, '')) ? 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.' : '',
+    address: form.address.trim().length < 6 ? 'Vui lòng nhập địa chỉ nhận hàng (tối thiểu 6 ký tự).' : '',
   };
   const valid = !errors.name && !errors.phone && !errors.address;
 
@@ -59,8 +59,9 @@ export default function Checkout() {
     setBusy(true);
     const orderLines: OrderLine[] = lines.map(({ c, p }) => ({ productId: c.productId, size: c.size, qty: c.qty, unitPrice: p!.price }));
     const pay = PAYMENTS.find((x) => x.id === payment)!;
-    // Chỉ lưu mã đơn demo, sản phẩm, tổng tiền và hình thức thanh toán minh hoạ — KHÔNG lưu thông tin người nhận.
+    const had = !!useApp.getState().stamps['mua-diy'];
     placeOrder({ code: demoOrderCode(), lines: orderLines, total, payment: pay.label, createdAt: Date.now() });
+    if (had) useFx.getState().pushComplete('shop', 'mua-diy');
     sfx.clack(3);
     setForm({ name: '', phone: '', address: '' });
     navigate(ROUTES.confirm);
@@ -72,21 +73,16 @@ export default function Checkout() {
     <div className="page checkout-page">
       <div className="container">
         <Link to={ROUTES.cart} className="crumbs-back"><ArrowLeft width={16} /> Quay lại giỏ hàng</Link>
-        <span className="eyebrow" style={{ display: 'flex', marginTop: 10 }}>Thanh toán mô phỏng</span>
-        <h1 className="h-l" style={{ margin: '10px 0 20px' }}>Hoàn tất đơn hàng demo</h1>
-
-        <div className="sim-warning" role="note">
-          <strong>Đây là thanh toán mô phỏng – vui lòng không nhập thông tin thật.</strong>
-          <span>Website không yêu cầu thông tin thẻ, tài khoản ngân hàng hay dữ liệu nhạy cảm. Thông tin bạn nhập chỉ tồn tại tạm thời trên trang này, không được lưu và không gửi đi bất kỳ đâu.</span>
-        </div>
+        <span className="eyebrow" style={{ display: 'flex', marginTop: 10 }}>Thanh toán</span>
+        <h1 className="h-l" style={{ margin: '10px 0 24px' }}>Hoàn tất đơn hàng</h1>
 
         <form className="checkout-grid" onSubmit={submit} noValidate autoComplete="off">
           <div className="checkout-form">
             <fieldset className="card co-card">
-              <legend className="h-m">Người nhận (minh họa)</legend>
+              <legend className="h-m">Thông tin người nhận</legend>
               <div className="field">
                 <label htmlFor="co-name">Họ và tên</label>
-                <input id="co-name" className="input" value={form.name} onChange={set('name')} placeholder="Ví dụ: Nguyễn Văn A" autoComplete="off" aria-invalid={!!err('name')} aria-describedby="co-name-e" />
+                <input id="co-name" className="input" value={form.name} onChange={set('name')} placeholder="Nhập họ và tên người nhận" autoComplete="off" aria-invalid={!!err('name')} aria-describedby="co-name-e" />
                 {err('name') && <small id="co-name-e" className="field-err">{errors.name}</small>}
               </div>
               <div className="field">
@@ -96,13 +92,13 @@ export default function Checkout() {
               </div>
               <div className="field">
                 <label htmlFor="co-addr">Địa chỉ nhận hàng</label>
-                <textarea id="co-addr" className="input" rows={3} value={form.address} onChange={set('address')} placeholder="Ví dụ: 123 Đường Minh Họa, Phường Mẫu" autoComplete="off" aria-invalid={!!err('address')} aria-describedby="co-addr-e" />
+                <textarea id="co-addr" className="input" rows={3} value={form.address} onChange={set('address')} placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố" autoComplete="off" aria-invalid={!!err('address')} aria-describedby="co-addr-e" />
                 {err('address') && <small id="co-addr-e" className="field-err">{errors.address}</small>}
               </div>
             </fieldset>
 
             <fieldset className="card co-card">
-              <legend className="h-m">Hình thức thanh toán (minh họa)</legend>
+              <legend className="h-m">Hình thức thanh toán</legend>
               {PAYMENTS.map((pm) => (
                 <label key={pm.id} className={`pay-opt ${payment === pm.id ? 'on' : ''}`}>
                   <input type="radio" name="payment" value={pm.id} checked={payment === pm.id} onChange={() => setPayment(pm.id)} />
@@ -125,12 +121,11 @@ export default function Checkout() {
             </ul>
             <dl>
               <div><dt>Tạm tính</dt><dd>{vnd(total)}</dd></div>
-              <div><dt>Phí vận chuyển</dt><dd>Minh họa · 0 VNĐ</dd></div>
+              <div><dt>Phí vận chuyển</dt><dd>Miễn phí · 0 VNĐ</dd></div>
               <div className="sum-total"><dt>Tổng cộng</dt><dd>{vnd(total)}</dd></div>
             </dl>
             <button type="submit" className="btn btn-lg" disabled={busy}>XÁC NHẬN ĐẶT HÀNG</button>
             {touched && !valid && <p className="hint hint-warn" role="alert">Kiểm tra lại các ô được đánh dấu giúp Cộc nha.</p>}
-            <p className="hint">Không kết nối thanh toán thật. Đơn hàng chỉ là bản demo lưu trên trình duyệt của bạn.</p>
           </aside>
         </form>
       </div>

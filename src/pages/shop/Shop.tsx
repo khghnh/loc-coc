@@ -15,7 +15,7 @@ import { KitItemVisual } from './KitItemArt';
 import './shop.css';
 
 export default function Shop() {
-  usePageMeta('Cửa Hàng Mộc', 'Ba Bộ DIY Làm Guốc Tại Nhà: Denim, Bedazzled, Coquette – 199.000 VNĐ/bộ. Cửa hàng mô phỏng của dự án Mộc Giai Kỳ.');
+  usePageMeta('Cửa Hàng Mộc', 'Ba Bộ DIY Làm Guốc Tại Nhà: Denim, Bedazzled, Coquette – 199.000 VNĐ/bộ từ Mộc Giai Kỳ.');
   const addToCart = useApp((s) => s.addToCart);
   const show = useGuide((s) => s.show);
   const navigate = useNavigate();
@@ -36,15 +36,17 @@ export default function Shop() {
     <div className="shop-page">
       <section className="page-hero shop-hero">
         <div className="container shop-hero-grid">
-          <div>
-            <span className="eyebrow">Cửa Hàng Mộc · Kế hoạch 2029</span>
+          <div className="shop-hero-copy">
+            <span className="eyebrow">Cửa Hàng Mộc · Bộ DIY</span>
             <h1 className="h-xl" style={{ color: 'var(--pink)', margin: '14px 0' }}>Bộ DIY Làm Guốc Tại Nhà</h1>
             <p className="lead">Ba phong cách, một đôi guốc mộc Bình Dương và cả hộp phụ kiện để bạn tự tay dệt chất riêng. Mỗi bộ {vnd(PRICE)}.</p>
-            <p className="sim-note" style={{ marginTop: 18 }}>Cửa hàng mô phỏng phục vụ đồ án — website không phát sinh giao dịch thương mại thực tế.</p>
+            <div className="shop-hero-mascot-row">
+              <Mascot who="coc" height={116} className="shop-hero-coc-inline" alt="Mascot Cộc giới thiệu bộ DIY" />
+              <div className="cloud-bubble shop-hero-bubble">Mở hộp cùng Cộc để xem đầy đủ dụng cụ và phụ kiện bên trong từng bộ DIY nha!</div>
+            </div>
           </div>
-          <div className="shop-hero-art">
+          <div className="shop-hero-art pearl-frame">
             <Img src="/assets/shop/ba-bo-diy.webp" alt="Ba Bộ DIY Denim, Bedazzled và Coquette của Mộc Giai Kỳ" />
-            <Mascot who="coc" height={210} className="shop-hero-coc" />
           </div>
         </div>
       </section>
