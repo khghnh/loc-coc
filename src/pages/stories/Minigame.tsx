@@ -83,8 +83,8 @@ export function Minigame({ onExit }: { onExit?: () => void }) {
       sfx.success();
       const app = useApp.getState();
       const had = !!app.stamps['nghe-nhan'];
-      app.addBadge('Nghệ nhân nhí');
       app.award('nghe-nhan');
+      app.addBadge('Nghệ nhân nhí');
       if (had) useFx.getState().pushComplete('stories', 'nghe-nhan');
     } else sfx.error();
   };

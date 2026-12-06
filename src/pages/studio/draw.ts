@@ -137,10 +137,10 @@ function drawClogPhoto(ctx: CanvasRenderingContext2D, scene: StudioScene) {
     off.width = STAGE_W;
     off.height = STAGE_H;
     const og = off.getContext('2d')!;
-    // Vùng 2 quai trong trên QUAI TRONG.png (trái & phải)
+    // Vùng 2 quai trong trên quai-trong.webp (738×557): chiếc trái (0.27, 0.39) & chiếc phải (0.52, 0.64)
     og.beginPath();
-    og.ellipse(b.x + b.w * 0.34, b.y + b.h * 0.49, b.w * 0.14, b.h * 0.18, -0.35, 0, Math.PI * 2);
-    og.ellipse(b.x + b.w * 0.65, b.y + b.h * 0.48, b.w * 0.14, b.h * 0.18, -0.25, 0, Math.PI * 2);
+    og.ellipse(b.x + b.w * 0.27, b.y + b.h * 0.39, b.w * 0.14, b.h * 0.14, -0.45, 0, Math.PI * 2);
+    og.ellipse(b.x + b.w * 0.52, b.y + b.h * 0.64, b.w * 0.15, b.h * 0.15, -0.45, 0, Math.PI * 2);
     og.clip();
 
     if (scene.strapMaterial.startsWith('denim')) {

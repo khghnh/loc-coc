@@ -22,7 +22,7 @@ export default function Journey() {
   const go = useSilkNavigate();
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(2027);
-  const [open, setOpen] = useState<{ m: Milestone; year: number } | null>(null);
+  const [open, setOpen] = useState<{ m: Milestone; year: number; deferredAward?: boolean } | null>(null);
   const [img, setImg] = useState(0);
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
 
@@ -66,8 +66,14 @@ export default function Journey() {
 
   const openM = (m: Milestone, year: number) => {
     if (drag.current?.moved) return;
-    setOpen({ m, year }); setImg(0); sfx.flip();
-    awardYear(year);
+    const isFinalYear = !yearStamps.includes(year) && yearStamps.length + 1 >= TIMELINE.length;
+    setOpen({ m, year, deferredAward: isFinalYear }); setImg(0); sfx.flip();
+    if (!isFinalYear) awardYear(year);
+  };
+  const closeM = () => {
+    const cur = open;
+    setOpen(null);
+    if (cur?.deferredAward) awardYear(cur.year);
   };
 
   // đường lụa uốn lượn chạy suốt chiều dài
@@ -162,7 +168,7 @@ export default function Journey() {
         </div>
       </section>
 
-      <Modal open={!!open} onClose={() => setOpen(null)} label={open?.m.title ?? ''} wide>
+      <Modal open={!!open} onClose={closeM} label={open?.m.title ?? ''} wide>
         {open && (
           <div className="ms-modal">
             <div className="ms-media">

@@ -7,5 +7,5 @@ export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export function demoOrderCode() {
   const d = new Date(); const pad = (n: number) => String(n).padStart(2, '0');
   const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `MGK-DEMO-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
+  return `MGK-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
 }

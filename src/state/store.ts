@@ -118,8 +118,11 @@ export const useApp = create<AppState>()(
         if (get().yearStamps.includes(y)) return;
         const next = [...get().yearStamps, y].sort();
         set({ yearStamps: next });
-        useFx.getState().push({ type: 'year', year: y });
-        if (YEARS.every((yy) => next.includes(yy))) get().award('ba-nam');
+        if (YEARS.every((yy) => next.includes(yy))) {
+          get().award('ba-nam');
+        } else {
+          useFx.getState().push({ type: 'year', year: y });
+        }
       },
       visitWall: (id) => {
         if (get().wallsVisited.includes(id)) return;
