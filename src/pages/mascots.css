@@ -1,0 +1,18 @@
+.mp-hero .grid-2 { align-items: center; }
+.mp-poster { width: 100%; max-width: 460px; justify-self: center; border-radius: 28px; box-shadow: var(--shadow-l); transform: rotate(2deg); }
+.mp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.mp-card { display: grid; grid-template-columns: 180px 1fr; gap: 20px; padding: 28px; border: 2px solid transparent; transition: border-color .3s, transform .3s var(--ease-spring); }
+.mp-card.is-on { border-color: var(--c); transform: translateY(-4px); box-shadow: var(--shadow-l); }
+.mp-figure { display: grid; place-items: end center; background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--c) 25%, #fff), transparent 70%); border-radius: 20px; }
+.mp-figure img { max-width: 100%; height: auto !important; max-height: 330px; transition: transform .4s var(--ease-spring); }
+.mp-card:hover .mp-figure img { transform: translateY(-8px) rotate(-3deg); }
+.mp-body .h-xl { color: var(--c); margin: 4px 0 6px; }
+.mp-tone { color: var(--ink-soft); margin: 0 0 14px; }
+.mp-hello { margin: 0 0 26px; font-size: 15px; }
+.mp-tasks { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 6px; }
+.mp-tasks button { width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--pink-100); background: #fff; font-weight: 600; color: var(--navy); cursor: pointer; transition: background .2s; }
+.mp-tasks button:hover { background: var(--pink-50); }
+.mp-tasks button::before { content: '→ '; color: var(--c); font-weight: 900; }
+.mp-lineup { width: 100%; border-radius: 24px; }
+@media (max-width: 960px) { .mp-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .mp-card { grid-template-columns: 1fr; } .mp-figure img { max-height: 240px; } }

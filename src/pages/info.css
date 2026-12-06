@@ -1,0 +1,27 @@
+.info-narrow { max-width: 860px; margin: 0 auto; }
+.faq-group { margin-bottom: 36px; }
+.faq-group .h-m { margin-bottom: 14px; color: var(--pink); }
+.faq-item { border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); margin-bottom: 10px; overflow: hidden; }
+.faq-item button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left; padding: 18px 22px; border: 0; background: none; font-weight: 700; font-size: 17px; color: var(--navy); cursor: pointer; }
+.faq-item button svg { flex: none; transition: transform .25s; color: var(--pink); }
+.faq-item.open button svg { transform: rotate(180deg); }
+.faq-item.open { box-shadow: var(--shadow), inset 4px 0 0 var(--teal); }
+.faq-a { padding: 0 22px 18px; color: var(--ink-soft); line-height: 1.65; }
+.faq-a p { margin: 0; }
+.faq-a a { color: var(--pink); font-weight: 700; }
+.contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.contact-card { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 34px 20px; text-decoration: none; color: var(--navy); transition: transform .3s var(--ease-spring); }
+.contact-card:hover { transform: translateY(-6px); }
+.cc-icon { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--pink); margin-bottom: 8px; }
+.contact-card.instagram .cc-icon { background: var(--pink-2); }
+.contact-card.tiktok .cc-icon { background: var(--navy); }
+.cc-icon svg { width: 36px; height: 36px; }
+.contact-card strong { font-size: 22px; }
+.contact-card em { font-style: normal; color: var(--teal-800); font-weight: 700; margin-top: 6px; }
+.src-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+.src-list li { display: grid; gap: 2px; padding: 14px 18px; border-radius: 14px; background: #fff; box-shadow: var(--shadow-s); }
+.src-list span { color: var(--ink-soft); font-size: 15px; }
+.missing-list { display: grid; gap: 8px; padding-left: 22px; }
+.missing-list li { padding-left: 6px; }
+.missing-list li::marker { color: var(--pink); font-weight: 800; }
+@media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; } }
