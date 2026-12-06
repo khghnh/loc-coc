@@ -13,6 +13,22 @@
 .guide-x:hover { background: #fff; }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .guide-dock { position: relative; display: flex; align-items: center; gap: 6px; }
+.guide-avatar-wrap { position: relative; display: inline-flex; align-items: center; }
+.guide-hover-tip {
+  position: absolute; right: calc(100% + 12px); top: 50%; transform: translateY(-50%) translateX(6px);
+  padding: 8px 14px; border-radius: 999px; background: var(--navy); color: #fff;
+  font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow);
+  border: 1.5px solid var(--teal); opacity: 0; pointer-events: none;
+  transition: opacity .22s var(--ease-out), transform .22s var(--ease-out);
+}
+.guide-hover-tip::after {
+  content: ''; position: absolute; right: -6px; top: 50%; width: 10px; height: 10px;
+  background: var(--navy); border-right: 1.5px solid var(--teal); border-top: 1.5px solid var(--teal);
+  transform: translateY(-50%) rotate(45deg);
+}
+.guide-avatar-wrap:hover .guide-hover-tip,
+.guide-avatar-wrap:focus-within .guide-hover-tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+.guide-zone-note { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
 .guide-avatar { width: 58px; height: 58px; border-radius: 50%; border: 0; padding: 0; overflow: hidden; cursor: pointer; background: var(--pearl); box-shadow: var(--shadow), 0 0 0 3px #fff, 0 0 0 5px var(--teal); transition: transform .25s var(--ease-spring); }
 .guide-avatar:hover { transform: translateY(-3px) rotate(-4deg); }
 .guide-avatar img { width: 100%; height: 160%; object-fit: cover; object-position: 50% 0; }
@@ -40,22 +56,31 @@
 @keyframes silkSweep { 0% { transform: translateX(-110%) skewX(-6deg) } 42%, 52% { transform: translateX(-2%) skewX(0) } 100% { transform: translateX(110%) skewX(6deg) } }
 @keyframes silkLogo { 0%, 25% { opacity: 0; transform: translate(-50%,-50%) scale(.85) } 45%, 58% { opacity: 1; transform: translate(-50%,-50%) scale(1) } 80%, 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.05) } }
 
-/* ===== FX: stamp unlock ===== */
-.fx-stamp { position: fixed; inset: 0; z-index: 800; display: grid; place-items: center; background: rgba(11,33,64,.42); backdrop-filter: blur(3px); animation: fadeIn .3s both; padding: 20px; }
-.fx-card { display: flex; gap: 22px; align-items: center; padding: 28px 34px 28px 28px; max-width: 560px; animation: popIn .5s var(--ease-spring) both; }
-.fx-card .h-m { margin: 4px 0 10px; color: var(--navy); }
-.fx-stamp-art { flex: none; animation: stampDown .7s cubic-bezier(.2,1.6,.4,1) .15s both; }
-.fx-line { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-weight: 600; color: var(--ink-soft); }
+/* ===== FX: stamp unlock & activity completion ===== */
+.fx-stamp { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; background: rgba(11,33,64,.52); backdrop-filter: blur(5px); animation: fadeIn .3s both; padding: 20px; }
+.fx-card { display: flex; gap: 26px; align-items: center; padding: 30px 36px 30px 28px; max-width: 660px; width: 100%; animation: popIn .5s var(--ease-spring) both; }
+.fx-card .h-m { margin: 6px 0 10px; color: var(--navy); }
+.fx-visual { position: relative; flex: none; display: flex; align-items: flex-end; justify-content: center; min-width: 150px; }
+.fx-mascot { filter: drop-shadow(0 12px 20px rgba(11,33,64,.24)); animation: hop .9s var(--ease-spring) both; }
+.fx-stamp-art { position: relative; margin-left: -34px; margin-bottom: -8px; flex: none; animation: stampDown .7s cubic-bezier(.2,1.6,.4,1) .15s both; }
+.fx-body { flex: 1; min-width: 0; }
+.fx-msg { margin: 0 0 18px; color: var(--ink-soft); font-size: 15px; line-height: 1.55; }
+.fx-msg strong { color: var(--pink); }
+.fx-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .fx-lotus { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.fx-lotus svg { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; color: var(--pink-2); animation: lotusBurst 1.6s var(--ease-out) both; animation-delay: calc(var(--i) * 40ms); --a: calc(var(--i) * 36deg); }
+.fx-lotus svg { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; color: var(--pink-2); animation: lotusBurst 1.6s var(--ease-out) both; animation-delay: calc(var(--i) * 40ms); --a: calc(var(--i) * 30deg); }
 .fx-lotus svg:nth-child(even) { color: var(--teal); }
-@keyframes lotusBurst { from { opacity: 0; transform: translate(-50%,-50%) rotate(var(--a)) translateY(0) scale(.3) } 30% { opacity: 1 } to { opacity: 0; transform: translate(-50%,-50%) rotate(var(--a)) translateY(-38vmin) scale(1.1) } }
+@keyframes lotusBurst { from { opacity: 0; transform: translate(-50%,-50%) rotate(var(--a)) translateY(0) scale(.3) } 30% { opacity: 1 } to { opacity: 0; transform: translate(-50%,-50%) rotate(var(--a)) translateY(-42vmin) scale(1.1) } }
 @keyframes stampDown { from { opacity: 0; transform: scale(2.4) rotate(-20deg) } to { opacity: 1; transform: rotate(-8deg) } }
 .fx-toast { position: fixed; left: 50%; top: calc(var(--nav-h) + 14px); transform: translateX(-50%); z-index: 800; display: flex; gap: 12px; align-items: center; padding: 14px 20px; max-width: calc(100vw - 30px); animation: toastIn .5s var(--ease-spring) both; }
 .fx-toast strong { display: block; color: var(--navy); }
 .fx-toast span { font-size: 13px; color: var(--ink-soft); }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -20px) } to { opacity: 1; transform: translate(-50%, 0) } }
-@media (max-width: 560px) { .fx-card { flex-direction: column; text-align: center; } .fx-line { justify-content: center; } }
+@media (max-width: 600px) {
+  .fx-card { flex-direction: column; text-align: center; padding: 24px 20px; }
+  .fx-actions { justify-content: center; }
+  .guide-hover-tip { display: none; }
+}
 
 /* ===== Footer ===== */
 .footer { position: relative; background: var(--navy); color: rgba(255,255,255,.82); padding: 80px 0 30px; overflow: hidden; }

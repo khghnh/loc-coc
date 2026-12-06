@@ -17,15 +17,36 @@ export interface OrderLine { productId: string; size: string; qty: number; unitP
 export interface DemoOrder { code: string; lines: OrderLine[]; total: number; payment: string; createdAt: number; }
 
 /* ---------------- Hiệu ứng (không lưu) ---------------- */
+export type CompletionActivity = 'stories' | 'journey' | 'exhibition' | 'studio' | 'street' | 'shop';
 export type FxEvent =
   | { id: number; type: 'stamp'; stamp: StampId }
+  | { id: number; type: 'complete'; activity: CompletionActivity; stamp?: StampId }
   | { id: number; type: 'year'; year: number }
   | { id: number; type: 'badge'; name: string };
-interface FxState { queue: FxEvent[]; push: (e: Omit<FxEvent, 'id'> & Record<string, unknown>) => void; shift: () => void; }
+interface FxState {
+  queue: FxEvent[];
+  push: (e: Omit<FxEvent, 'id'> & Record<string, unknown>) => void;
+  pushComplete: (activity: CompletionActivity, stamp?: StampId) => void;
+  shift: () => void;
+}
 let fxId = 1;
+const STAMP_ACTIVITY: Record<StampId, CompletionActivity> = {
+  'lang-nghe': 'stories',
+  'nghe-nhan': 'stories',
+  'ba-nam': 'journey',
+  'trien-lam': 'exhibition',
+  custom: 'studio',
+  'mua-diy': 'shop',
+};
 export const useFx = create<FxState>((set) => ({
   queue: [],
   push: (e) => set((s) => ({ queue: [...s.queue, { ...(e as FxEvent), id: fxId++ }] })),
+  pushComplete: (activity, stamp) =>
+    set((s) => ({
+      queue: s.queue.some((q) => q.type === 'complete' && q.activity === activity)
+        ? s.queue
+        : [...s.queue, { id: fxId++, type: 'complete', activity, stamp }],
+    })),
   shift: () => set((s) => ({ queue: s.queue.slice(1) })),
 }));
 
@@ -91,7 +112,7 @@ export const useApp = create<AppState>()(
       award: (st) => {
         if (get().stamps[st]) return;
         set((s) => ({ stamps: { ...s.stamps, [st]: Date.now() } }));
-        useFx.getState().push({ type: 'stamp', stamp: st });
+        useFx.getState().pushComplete(STAMP_ACTIVITY[st], st);
       },
       awardYear: (y) => {
         if (get().yearStamps.includes(y)) return;

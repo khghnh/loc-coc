@@ -10,25 +10,25 @@ import './mascots.css';
 
 const PROFILES: Record<MascotId, { role: string; tone: string; color: string; tasks: { t: string; to: string }[]; hello: string }> = {
   loc: {
-    role: 'Người kể chuyện văn hoá',
-    tone: 'Điềm đạm, am hiểu, luôn đi trước một bước để dẫn đường.',
+    role: 'Hướng dẫn viên Khám phá',
+    tone: 'Điềm đạm, am hiểu, dẫn dắt bạn đi qua từng câu chuyện văn hoá xung quanh guốc mộc.',
     color: 'var(--teal)',
     hello: 'Cùng Lộc tìm về những bước chân xưa nha!',
     tasks: [
-      { t: 'Kể chuyện văn hoá & làng nghề guốc Bình Dương', to: ROUTES.stories },
-      { t: 'Hướng dẫn tham quan triển lãm Mộc Giao Thời', to: ROUTES.exhibition },
+      { t: 'Kể chuyện văn hoá, làng nghề & minigame Thử tài nghệ nhân', to: ROUTES.stories },
       { t: 'Dẫn bạn đi qua Hành Trình Mộc 2027–2029', to: ROUTES.journey },
+      { t: 'Hướng dẫn tham quan triển lãm Mộc Giao Thời', to: ROUTES.exhibition },
     ],
   },
   coc: {
-    role: 'Người bạn sáng tạo',
-    tone: 'Nhanh nhảu, tinh nghịch, lúc nào cũng có ý tưởng phối mới.',
+    role: 'Hướng dẫn viên Sáng tạo',
+    tone: 'Nhanh nhảu, tinh nghịch, đầy cảm hứng custom guốc và phối đồ thời trang.',
     color: 'var(--pink)',
     hello: 'Đến lúc tự tay dệt chất riêng rồi!',
     tasks: [
-      { t: 'Đồng hành cùng minigame “Thử tài nghệ nhân”', to: ROUTES.stories },
-      { t: 'Hướng dẫn custom guốc trong Mộc Studio', to: ROUTES.studio },
-      { t: 'Gợi ý chọn bộ DIY và mở hộp cùng bạn', to: ROUTES.shop },
+      { t: 'Hướng dẫn custom guốc 360° trong Mộc Studio', to: ROUTES.studio },
+      { t: 'Lật giở Lookbook & tạp chí Collab tại Mộc Xuống Phố', to: ROUTES.street },
+      { t: 'Gợi ý chọn bộ DIY và mở hộp tại Cửa Hàng Mộc', to: ROUTES.shop },
     ],
   },
 };
@@ -88,7 +88,7 @@ export default function Mascots() {
               );
             })}
           </div>
-          <p className="muted" style={{ textAlign: 'center', marginTop: 26, fontSize: 14 }}>Hồ sơ chi tiết chính thức của mascot (tính cách, tiểu sử) sẽ được nhóm bổ sung; nội dung trên dựa theo vai trò của Lộc & Cộc trên website.</p>
+          <p className="muted" style={{ textAlign: 'center', marginTop: 26, fontSize: 14 }}>Lộc luôn đồng hành ở mọi trang Khám phá, còn Cộc luôn sẵn sàng tại khu vực Sáng tạo & Cửa Hàng Mộc.</p>
         </div>
       </section>
 
