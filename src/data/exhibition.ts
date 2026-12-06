@@ -69,7 +69,6 @@ export interface ProcessStep {
 }
 
 const A = '/assets/exhibition/artworks';
-const pct = (cx: number, cy: number, w: number, h: number) => ({ x: (cx / 1600) * 100, y: (cy / 900) * 100, w: (w / 1600) * 100, h: (h / 900) * 100 });
 
 export const ARTWORKS: Artwork[] = [
   {
@@ -149,69 +148,69 @@ export const PROCESS: ProcessStep[] = [
 const W = '/assets/exhibition/walls';
 export const EXHIBITION_VIEWS: ExhibitionView[] = [
   {
-    id: 'goc-01', code: '01', name: 'Mộc Giao Thời', image: `${W}/goc-01.svg`, isPlaceholder: true,
+    id: 'goc-01', code: '01', name: 'Mộc Giao Thời', image: `${W}/wall-01.webp`, isPlaceholder: false,
     desc: 'Khu vực chính diện, trưng bày ba tác phẩm đạt giải cao nhất cuộc thi Custom Guốc Mộc “Nét Mộc Chất Riêng”.',
     tip: 'Đây là ba tác phẩm đạt giải cao nhất! Chạm vào từng đôi guốc để nghe câu chuyện của tác giả nha.',
     hotspots: [
-      { id: 'h-top02', kind: 'artwork', ref: 'top02', label: 'Giải Nhì – Bảo Châu', ...pct(430, 390, 240, 240) },
-      { id: 'h-top01', kind: 'artwork', ref: 'top01', label: 'Giải Nhất – Diễm Hương', ...pct(800, 360, 300, 300) },
-      { id: 'h-top03', kind: 'artwork', ref: 'top03', label: 'Giải Ba – Thiên Kim', ...pct(1170, 390, 240, 240) },
+      { id: 'h-top02', kind: 'artwork', ref: 'top02', label: 'Giải Nhì – Bảo Châu', x: 29, y: 61, w: 18, h: 28 },
+      { id: 'h-top01', kind: 'artwork', ref: 'top01', label: 'Giải Nhất – Diễm Hương', x: 49, y: 57, w: 20, h: 32 },
+      { id: 'h-top03', kind: 'artwork', ref: 'top03', label: 'Giải Ba – Thiên Kim', x: 70, y: 62, w: 18, h: 28 },
     ],
   },
   {
-    id: 'goc-02', code: '02', name: 'Nét Mộc Chất Riêng', image: `${W}/goc-02.svg`, isPlaceholder: true,
+    id: 'goc-02', code: '02', name: 'Nét Mộc Chất Riêng', image: `${W}/wall-02.webp`, isPlaceholder: false,
     desc: 'Trưng bày tác phẩm 04, 05, 06, 07 trong Top 10 chung cuộc.',
     tip: 'Mỗi đôi một cá tính – Top 4 đến Top 7 đang chờ bạn ở góc này.',
-    hotspots: [380, 653, 947, 1220].map((cx, i) => {
+    hotspots: [24, 41, 58, 75].map((x, i) => {
       const a = ARTWORKS[3 + i];
-      return { id: `h-${a.id}`, kind: 'artwork' as const, ref: a.id, label: `${a.rankLabel} – ${a.author}`, ...pct(cx, 380, 210, 210) };
+      return { id: `h-${a.id}`, kind: 'artwork' as const, ref: a.id, label: `${a.rankLabel} – ${a.author}`, x, y: 58, w: 15, h: 34 };
     }),
   },
   {
-    id: 'goc-03', code: '03', name: 'Sáng Tạo Trên Mộc', image: `${W}/goc-03.svg`, isPlaceholder: true,
+    id: 'goc-03', code: '03', name: 'Sáng Tạo Trên Mộc', image: `${W}/wall-03.webp`, isPlaceholder: false,
     desc: 'Trưng bày tác phẩm 08, 09, 10 trong Top 10 chung cuộc.',
     tip: 'Từ bản vẽ digital art đến đôi guốc thật – cùng ngắm Top 8 đến Top 10 nhé.',
-    hotspots: [470, 800, 1130].map((cx, i) => {
+    hotspots: [26, 50, 74].map((x, i) => {
       const a = ARTWORKS[7 + i];
-      return { id: `h-${a.id}`, kind: 'artwork' as const, ref: a.id, label: `${a.rankLabel} – ${a.author}`, ...pct(cx, 380, 250, 250) };
+      return { id: `h-${a.id}`, kind: 'artwork' as const, ref: a.id, label: `${a.rankLabel} – ${a.author}`, x, y: 58, w: 18, h: 34 };
     }),
   },
   {
-    id: 'goc-04', code: '04', name: 'Tiếp Nối Dấu Mộc', image: `${W}/goc-04.svg`, isPlaceholder: true,
-    desc: 'Cửa ra vào, màn hình phóng sự và sứ mệnh thương hiệu Mộc Giai Kỳ.',
-    tip: 'Màn hình này dành cho phóng sự “Dấu Mộc Thời Gian”, còn bảng bên phải kể về sứ mệnh của Mộc Giai Kỳ.',
+    id: 'goc-04', code: '04', name: 'Tiếp Nối Dấu Mộc', image: `${W}/wall-04.webp`, isPlaceholder: false,
+    desc: 'Màn hình phóng sự, cửa ra vào và sứ mệnh thương hiệu Mộc Giai Kỳ.',
+    tip: 'Màn hình bên trái chiếu phóng sự guốc mộc Bình Dương, còn khu vực bên phải kể về sứ mệnh của Mộc Giai Kỳ.',
     hotspots: [
-      { id: 'h-door', kind: 'door', ref: 'door', label: 'Cửa ra vào', ...pct(430, 480, 260, 420) },
-      { id: 'h-video', kind: 'video', ref: 'phong-su', label: 'Phóng sự “Dấu Mộc Thời Gian”', ...pct(870, 340, 436, 256) },
-      { id: 'h-mission', kind: 'info', ref: 'mission', label: 'Sứ mệnh Mộc Giai Kỳ', ...pct(1250, 400, 200, 250) },
+      { id: 'h-video', kind: 'video', ref: 'phong-su', label: 'Phóng sự Guốc Mộc Bình Dương', x: 22, y: 54, w: 24, h: 28 },
+      { id: 'h-door', kind: 'door', ref: 'door', label: 'Cửa ra vào', x: 50, y: 56, w: 18, h: 42 },
+      { id: 'h-mission', kind: 'info', ref: 'mission', label: 'Sứ mệnh Mộc Giai Kỳ', x: 73, y: 55, w: 22, h: 34 },
     ],
   },
   {
-    id: 'goc-05', code: '05', name: 'Hoàn Thiện Nét Mộc', image: `${W}/goc-05.svg`, isPlaceholder: true,
-    desc: 'Ba công đoạn sơn bóng, tạo quai và đóng guốc.',
+    id: 'goc-05', code: '05', name: 'Hoàn Thiện Nét Mộc', image: `${W}/wall-05.webp`, isPlaceholder: false,
+    desc: 'Ba công đoạn đóng guốc, tạo quai và sơn bóng.',
     tip: 'Thử kéo thanh trước/sau ở trạm sơn bóng, rồi tự tay đóng 8 cây đinh ở trạm đóng guốc nha!',
     hotspots: [
-      { id: 'h-son-bong', kind: 'process', ref: 'son-bong', label: '04 · Sơn bóng', ...pct(420, 355, 260, 250) },
-      { id: 'h-tao-quai', kind: 'process', ref: 'tao-quai', label: '05 · Tạo quai', ...pct(800, 355, 260, 250) },
-      { id: 'h-dong-guoc', kind: 'process', ref: 'dong-guoc', label: '06 · Đóng guốc', ...pct(1180, 355, 260, 250) },
+      { id: 'h-dong-guoc', kind: 'process', ref: 'dong-guoc', label: '06 · Đóng guốc', x: 26, y: 56, w: 18, h: 36 },
+      { id: 'h-tao-quai', kind: 'process', ref: 'tao-quai', label: '05 · Tạo quai', x: 50, y: 56, w: 18, h: 36 },
+      { id: 'h-son-bong', kind: 'process', ref: 'son-bong', label: '04 · Sơn bóng', x: 74, y: 56, w: 18, h: 36 },
     ],
   },
   {
-    id: 'goc-06', code: '06', name: 'Khởi Nguồn Từ Mộc', image: `${W}/goc-06.svg`, isPlaceholder: true,
-    desc: 'Ba công đoạn chọn gỗ, tạo hình và mài nhẵn.',
-    tip: 'Mọi đôi guốc đều khởi nguồn từ một khúc gỗ xoan. Xem trước/sau khi mài nhẵn ở trạm thứ ba nhé!',
+    id: 'goc-06', code: '06', name: 'Khởi Nguồn Từ Mộc', image: `${W}/wall-06.webp`, isPlaceholder: false,
+    desc: 'Ba công đoạn mài nhẵn, tạo hình và chọn gỗ.',
+    tip: 'Mọi đôi guốc đều khởi nguồn từ một khúc gỗ xoan. Xem trước/sau khi mài nhẵn ở trạm bên trái nhé!',
     hotspots: [
-      { id: 'h-chon-go', kind: 'process', ref: 'chon-go', label: '01 · Chọn gỗ', ...pct(420, 355, 260, 250) },
-      { id: 'h-tao-hinh', kind: 'process', ref: 'tao-hinh', label: '02 · Tạo hình', ...pct(800, 355, 260, 250) },
-      { id: 'h-mai-nhan', kind: 'process', ref: 'mai-nhan', label: '03 · Mài nhẵn', ...pct(1180, 355, 260, 250) },
+      { id: 'h-mai-nhan', kind: 'process', ref: 'mai-nhan', label: '03 · Mài nhẵn', x: 26, y: 56, w: 18, h: 36 },
+      { id: 'h-tao-hinh', kind: 'process', ref: 'tao-hinh', label: '02 · Tạo hình', x: 50, y: 56, w: 18, h: 36 },
+      { id: 'h-chon-go', kind: 'process', ref: 'chon-go', label: '01 · Chọn gỗ', x: 74, y: 56, w: 18, h: 36 },
     ],
   },
   {
-    id: 'san', code: '07', name: 'Sàn triển lãm', image: `${W}/san.svg`, isPlaceholder: true,
+    id: 'san', code: '07', name: 'Sàn triển lãm', image: `${W}/floor.webp`, isPlaceholder: false,
     desc: 'Sàn nhà màu hồng của không gian triển lãm.', tip: 'Sàn hồng dẫn lối giữa sáu mặt tường lục giác.', hotspots: [],
   },
   {
-    id: 'tran', code: '08', name: 'Trần triển lãm', image: `${W}/tran.svg`, isPlaceholder: true,
+    id: 'tran', code: '08', name: 'Trần triển lãm', image: `${W}/ceiling.webp`, isPlaceholder: false,
     desc: 'Trần nhà với hệ thống spotlight và Key Visual dạng line-art mờ.', tip: 'Ngước lên nè – hệ spotlight chiếu sáng từng tác phẩm.', hotspots: [],
   },
 ];

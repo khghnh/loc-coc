@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { usePageMeta } from '../../lib/seo';
-import { useApp } from '../../state/store';
+import { useApp, useFx } from '../../state/store';
 import { Mascot } from '../../components/Mascot';
 import { Img } from '../../components/Img';
 import { Close } from '../../components/Icons';
@@ -11,7 +11,7 @@ import { sfx } from '../../lib/sound';
 import './exhibition.css';
 
 export default function Exhibition() {
-  usePageMeta('Mộc Giao Thời – Triển lãm ảo', 'Triển lãm ảo Mộc Giao Thời: sáu mặt tường lục giác trưng bày Top 10 guốc custom cuộc thi “Nét Mộc Chất Riêng” và sáu công đoạn làm guốc mộc Bình Dương.');
+  usePageMeta('Mộc Giao Thời – Triển lãm', 'Triển lãm Mộc Giao Thời: sáu mặt tường lục giác trưng bày Top 10 guốc custom cuộc thi “Nét Mộc Chất Riêng” và sáu công đoạn làm guốc mộc Bình Dương.');
   const api = useRef<ViewerHandle | null>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
   const [art, setArt] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function Exhibition() {
     <div className="exhibition">
       <section className="page-hero ex-hero">
         <div className="container">
-          <span className="eyebrow">Triển lãm ảo · Kế hoạch mô phỏng 2028</span>
+          <span className="eyebrow">Triển lãm · Tháng 10/2028</span>
           <h1 className="h-xl">Mộc Giao Thời</h1>
           <p className="lead">{EXHIBITION_INFO.intro}</p>
           <ul className="ex-facts">
@@ -54,7 +54,6 @@ export default function Exhibition() {
             <li><b>Địa điểm</b>{EXHIBITION_INFO.place}</li>
             <li><b>Vé vào cổng</b>{EXHIBITION_INFO.ticket}</li>
           </ul>
-          <p className="sim-note">Triển lãm thuộc kế hoạch truyền thông mô phỏng 2027–2029 của đồ án, không phải sự kiện thương mại đã diễn ra.</p>
         </div>
         <Mascot who="loc" className="page-hero-mascot" height={260} />
       </section>
@@ -83,7 +82,11 @@ export default function Exhibition() {
             onHotspot={onHotspot}
             tour={tour}
             onTourStart={begin}
-            onTourEnd={() => { setTour(false); sfx.pop(); }}
+            onTourEnd={(completed) => {
+              setTour(false);
+              sfx.pop();
+              if (completed) useFx.getState().pushComplete('exhibition', stamp ? 'trien-lam' : undefined);
+            }}
           />
           <p className={`ex-stamp-note ${stamp ? 'is-done' : ''}`}>
             {stamp
@@ -117,7 +120,7 @@ export default function Exhibition() {
                 <li key={p.id}>
                   <button onClick={() => openFromList('proc', p.id)}>
                     <span>0{p.step}</span><strong>{p.name}</strong>
-                    <small>{p.interaction === 'nail' ? 'Mô phỏng đóng đinh' : p.interaction ? 'Xem trước / sau' : 'Các trạng thái biến đổi'}</small>
+                    <small>{p.interaction === 'nail' ? 'Thử tay đóng đinh' : p.interaction ? 'Xem trước / sau' : 'Các trạng thái biến đổi'}</small>
                   </button>
                 </li>
               ))}

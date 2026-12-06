@@ -21,7 +21,7 @@ export interface ViewerHandle { goTo: (i: number) => void }
 export function HexViewer({ onHotspot, tour, onTourEnd, onTourStart, apiRef }: {
   onHotspot: (h: Hotspot) => void;
   tour: boolean;
-  onTourEnd: () => void;
+  onTourEnd: (completed?: boolean) => void;
   onTourStart: () => void;
   apiRef: React.MutableRefObject<ViewerHandle | null>;
 }) {
@@ -162,7 +162,7 @@ export function HexViewer({ onHotspot, tour, onTourEnd, onTourStart, apiRef }: {
   const overlay: ExhibitionView | null = look === 'up' ? CEILING : look === 'down' ? FLOOR : null;
 
   return (
-    <div className={`hexv ${fs ? 'is-fs' : ''}`} ref={wrapRef} tabIndex={0} onKeyDown={onKey} aria-label="Triển lãm ảo Mộc Giao Thời. Dùng phím mũi tên trái phải để xoay, lên xuống để nhìn trần và sàn." role="region">
+    <div className={`hexv ${fs ? 'is-fs' : ''}`} ref={wrapRef} tabIndex={0} onKeyDown={onKey} aria-label="Triển lãm Mộc Giao Thời. Dùng phím mũi tên trái phải để xoay, lên xuống để nhìn trần và sàn." role="region">
       <div className="hexv-top">
         <div className="hexv-title">
           <span className="hexv-code">{overlay ? overlay.code : wall.code}</span>
@@ -227,7 +227,7 @@ export function HexViewer({ onHotspot, tour, onTourEnd, onTourStart, apiRef }: {
           <button className="hexv-btn" onClick={toggleFs} aria-label={fs ? 'Thoát toàn màn hình' : 'Toàn màn hình'} title="Toàn màn hình"><Expand /></button>
           {!tour
             ? <button className="hexv-btn hexv-tour" onClick={onTourStart}><Mascot who="loc" height={30} alt="" /> <span>Đi theo Lộc</span></button>
-            : <button className="hexv-btn hexv-tour on" onClick={onTourEnd}><span>Kết thúc tour</span></button>}
+            : <button className="hexv-btn hexv-tour on" onClick={() => onTourEnd(false)}><span>Kết thúc tour</span></button>}
         </div>
         <HexMap current={current} disp={disp} look={look} visited={visited} onPick={(i) => goTo(i)} />
       </div>
@@ -241,8 +241,8 @@ export function HexViewer({ onHotspot, tour, onTourEnd, onTourStart, apiRef }: {
             <div className="hexv-tour-actions">
               {current < 5
                 ? <button className="btn btn-sm" onClick={() => goTo(current + 1)}>Góc tiếp theo <Arrow width={16} height={16} /></button>
-                : <button className="btn btn-sm btn-teal" onClick={onTourEnd}>Hoàn thành tour</button>}
-              <button className="btn btn-sm btn-ghost" onClick={onTourEnd}>Tự khám phá</button>
+                : <button className="btn btn-sm btn-teal" onClick={() => onTourEnd(true)}>Hoàn thành tour</button>}
+              <button className="btn btn-sm btn-ghost" onClick={() => onTourEnd(false)}>Tự khám phá</button>
             </div>
           </div>
         </div>

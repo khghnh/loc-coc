@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Modal } from '../../components/Modal';
-import { Img, AssetPlaceholder } from '../../components/Img';
+import { Img } from '../../components/Img';
 import { ArrowLeft, Arrow } from '../../components/Icons';
 import { ARTWORKS, EXHIBITION_INFO, type Artwork, type ProcessStep } from '../../data/exhibition';
+import { DOCUMENTARY } from '../../data/stories';
 import { BRAND } from '../../data/site';
 import { ProcessInteraction, StateStepper } from './ProcessWidgets';
 import { sfx } from '../../lib/sound';
@@ -39,7 +40,7 @@ export function ArtworkModal({ art, onClose, onNav }: { art: Artwork | null; onC
             <dt>Câu chuyện sáng tạo</dt>
             <dd className={art.story ? 'art-story' : 'is-missing'}>{art.story ? <blockquote>“{art.story}”<cite>– {art.author}</cite></blockquote> : 'Câu chuyện tác phẩm sẽ được bổ sung.'}</dd>
           </dl>
-          <p className="art-source">Cuộc thi Custom Guốc Mộc “Nét Mộc Chất Riêng” · Top 10 chung cuộc (hoạt động mô phỏng 2028).</p>
+          <p className="art-source">Cuộc thi Custom Guốc Mộc “Nét Mộc Chất Riêng” · Top 10 chung cuộc.</p>
           <div className="art-nav">
             <button className="btn btn-sm btn-ghost" onClick={() => go(-1)}><ArrowLeft width={18} height={18} /> Tác phẩm trước</button>
             <span>{idx + 1}/{ARTWORKS.length}</span>
@@ -84,14 +85,19 @@ export function InfoModal({ kind, onClose }: { kind: 'video' | 'mission' | 'door
   if (!kind) return null;
   if (kind === 'video') {
     return (
-      <Modal open onClose={onClose} label="Phóng sự Dấu Mộc Thời Gian" className="ex-modal">
+      <Modal open onClose={onClose} label={DOCUMENTARY.title} wide className="ex-modal">
         <div className="info-modal">
           <span className="eyebrow">Góc 04 · Màn hình phóng sự</span>
-          <h3 className="h-m">Phóng sự “Dấu Mộc Thời Gian”</h3>
-          <div className="video-shell">
-            <AssetPlaceholder label="Video phóng sự “Dấu Mộc Thời Gian”" note="Video chưa được cung cấp – trình phát sẽ hoạt động khi bổ sung tệp video." />
+          <h3 className="h-m">{DOCUMENTARY.title}</h3>
+          <div className="video-shell video-embed">
+            <iframe
+              src={`https://www.youtube.com/embed/${DOCUMENTARY.youtubeId}?rel=0`}
+              title={DOCUMENTARY.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
           </div>
-          <p className="muted">Phóng sự là nội dung thuộc kế hoạch truyền thông mô phỏng của Mộc Giai Kỳ.</p>
+          <p className="muted">Phóng sự theo chân những người thợ guốc mộc Bình Dương qua từng công đoạn chế tác thủ công.</p>
         </div>
       </Modal>
     );
@@ -108,7 +114,6 @@ export function InfoModal({ kind, onClose }: { kind: 'video' | 'mission' | 'door
             <li><b>Địa điểm</b>{EXHIBITION_INFO.place}</li>
             <li><b>Vé vào cổng</b>{EXHIBITION_INFO.ticket}</li>
           </ul>
-          <p className="sim-note">Triển lãm là hoạt động thuộc kế hoạch truyền thông mô phỏng 2027–2029 của đồ án.</p>
         </div>
       </Modal>
     );
