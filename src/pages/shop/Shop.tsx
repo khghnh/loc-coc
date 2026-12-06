@@ -46,7 +46,7 @@ export default function Shop() {
             </div>
           </div>
           <div className="shop-hero-art pearl-frame">
-            <Img src="/assets/shop/ba-bo-diy.webp" alt="Ba Bộ DIY Denim, Bedazzled và Coquette của Mộc Giai Kỳ" />
+            <Img src="/assets/shop/ba-bo-diy-v2.webp" alt="Ba Bộ DIY Denim, Bedazzled và Coquette của Mộc Giai Kỳ" />
           </div>
         </div>
       </section>

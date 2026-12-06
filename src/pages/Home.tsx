@@ -49,7 +49,7 @@ export default function Home() {
     <div className="home">
       {/* ========== HERO ========== */}
       <section className="hero" ref={hero} aria-label="Mộc Giai Kỳ – Key Visual">
-        <div className="hero-bg" data-depth="-0.25"><img src="/assets/kv/hero-cover.webp" alt="" /></div>
+        <div className="hero-bg" data-depth="-0.25"><img src="/assets/kv/hero-key-visual.webp" alt="" /></div>
         <div className="hero-mist" aria-hidden />
         <img className="hero-silk s1" data-depth="0.6" src="/assets/kv/silk-2.webp" alt="" aria-hidden />
         <img className="hero-silk s2" data-depth="0.9" src="/assets/kv/silk-3.webp" alt="" aria-hidden />
@@ -109,7 +109,7 @@ export default function Home() {
       <section className="section ambassador">
         <div className="container grid-2">
           <div className="amb-media reveal">
-            <Img src="/assets/ambassador/phuong-my-chi.webp" alt="Poster đại sứ thương hiệu Phương Mỹ Chi" className="amb-main" />
+            <Img src="/assets/ambassador/dai-su-pmc.webp" alt="Poster đại sứ thương hiệu Phương Mỹ Chi" className="amb-main" />
             <Img src="/assets/ambassador/pmc-popup.webp" alt="Phương Mỹ Chi tại Pop-up Dệt Gấm Trên Mộc" className="amb-sub" />
           </div>
           <div className="reveal">

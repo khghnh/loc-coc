@@ -278,7 +278,7 @@ export const TIMELINE: YearPlan[] = [
         poster: P('tvc-thumb'),
         gallery: [
           { src: P('tvc-thumb'), alt: 'Thumbnail TVC Lộc Cộc Chất Riêng' },
-          { src: '/assets/shop/ba-bo-diy.webp', alt: 'Ba Bộ DIY Làm Guốc Tại Nhà' },
+          { src: '/assets/shop/ba-bo-diy-v2.webp', alt: 'Ba Bộ DIY Làm Guốc Tại Nhà' },
         ],
       },
       {

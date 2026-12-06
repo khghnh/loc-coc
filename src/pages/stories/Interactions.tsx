@@ -147,7 +147,7 @@ export function Compare() {
   return (
     <NoFlip className="ix ix-compare">
       <div className="cmp" style={{ ['--p' as string]: `${v}%` }}>
-        <img src="/assets/shop/coquette/kit-1.webp" alt="Guốc nay: đế mộc truyền thống khoác quai custom phong cách Coquette" className="cmp-img" draggable={false} />
+        <img src="/assets/shop/coquette/diy-beo.webp" alt="Guốc nay: đế mộc truyền thống khoác quai custom phong cách Coquette" className="cmp-img" draggable={false} />
         <div className="cmp-before">
           <img src="/assets/craft/wood-blanks.webp" alt="Guốc xưa: những đế gỗ mộc của xóm guốc" className="cmp-img" draggable={false} />
         </div>
